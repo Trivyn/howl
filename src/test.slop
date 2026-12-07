@@ -79,12 +79,12 @@
   (import saturate (RoundResult RoundDelta saturate make-initial-saturation commit-round queue-of context-of))
   (import classify (extract-findings entails-sub))
   (import howl (Verdict verdict classify classify-encoded Input Run Options FaultKind
-                input-new input-free input-add-turtle default-options run-classify run-free
+                input-new input-free input-add-turtle default-options options-problem run-classify run-free
                 run-ok run-fault run-fault-message run-fault-profile run-verdict run-report-len run-report-line
                 input-add-probe-turtle input-ask-unsatisfiable input-ask-subsumed
                 run-probe-len run-probe-kind run-probe-sub run-probe-sup run-probe-answer run-probe-inconsistent
                 run-inconsistent run-unsat-len run-unsat
-                run-probe-omission-len run-probe-omission run-answer run-profile run-rounds
+                run-probe-omission-len run-probe-omission run-answer run-profile run-rounds run-termination
                 run-sub-len run-unsat-len run-omission-len
                 DocumentSource run-omission-document run-omission-kind
                 run-probe-omission-source run-probe-omission-document
@@ -10601,6 +10601,18 @@ subConj(_:0, <http://example.org/t#D>, <http://www.w3.org/2002/07/owl#Nothing>)
           (when (not (== (api-fault o) 'fault-invalid-options)) (set! ok false))))
         (let ((mut o d)) (do (set! o max-iterations -1)
           (when (not (== (api-fault o) 'fault-invalid-options)) (set! ok false))))
+        (let ((mut o d)) (do (set! o clause-budget 0)
+          (when (not (== (api-fault o) 'fault-invalid-options)) (set! ok false))))
+        (let ((mut o d)) (do (set! o clause-budget -1)
+          (when (not (== (api-fault o) 'fault-invalid-options)) (set! ok false))))
+        ;; The upper edge, by options-problem alone: a run at 2^31-1 is not one to make.
+        (let ((mut o d)) (do (set! o clause-budget 2147483648)
+          (when (not (match (options-problem o)
+                       ((some m) (string-eq m "clause_budget must be 1..2147483647"))
+                       ((none) false)))
+            (set! ok false))))
+        (let ((mut o d)) (do (set! o clause-budget 2147483647)
+          (when (not (match (options-problem o) ((some _) false) ((none) true))) (set! ok false))))
         ;; An unbuilt profile is refused, named, and never a pass.
         (let ((mut o d)
               (in (input-new)))
@@ -10618,7 +10630,7 @@ subConj(_:0, <http://example.org/t#D>, <http://www.w3.org/2002/07/owl#Nothing>)
                 (run-free r)
                 (input-free in)))))
         ;; The edges themselves run.
-        (let ((mut o d)) (do (set! o workers 64) (set! o max-iterations 0)
+        (let ((mut o d)) (do (set! o workers 64) (set! o max-iterations 0) (set! o clause-budget 1)
           (when (not (== (api-fault o) 'fault-none)) (set! ok false))))
         ok)))
 
@@ -11928,7 +11940,32 @@ subConj(_:0, <http://example.org/t#D>, <http://www.w3.org/2002/07/owl#Nothing>)
                       (capped-sriq (classify-cfg arena union (with-budget auto 0 SRIQ_CLAUSE_BUDGET))))
            (step-says arena "union, auto, budget 1, cancelled: Fault::cancelled"
                       (is-cancelled (classify-cfg arena union (cancelled-cfg (with-budget auto 1000 1)))))
+           (step-says arena "default-options' clause budget is SRIQ_CLAUSE_BUDGET"
+                      (== (. (default-options) clause-budget) SRIQ_CLAUSE_BUDGET))
+           (step-says arena "union through the API, explicit sriq, clause budget 1: resource-limit"
+                      (== (api-sriq-end arena union 1) 0))
+           (step-says arena "union through the API, explicit sriq, default clause budget: fixpoint"
+                      (== (api-sriq-end arena union SRIQ_CLAUSE_BUDGET) 1))
            (step-scan arena "corpus/fixtures/sriq/step-down-early-unsat.ttl"))))
+
+  (fn api-sriq-end ((arena Arena) (path String) (budget Int))
+    (@intent "How an explicit sriq run through the public API ends under Options' clause budget budget: 1 at its fixpoint, 0 at resource-limit, -1 when it does not run")
+    (@spec ((Arena String Int) -> Int))
+    (@alloc arena)
+    (match (file-text arena path)
+      ((none) -1)
+      ((some text)
+        (let ((mut o (default-options))
+              (in (input-new)))
+          (do
+            (set! o profile 'profile-sriq)
+            (set! o clause-budget budget)
+            (input-add-turtle in text)
+            (let ((r (run-classify in o))
+                  (res (if (and (run-ok r) (== (run-profile r) 'profile-sriq))
+                         (if (is-fixpoint (run-termination r)) 1 0)
+                         -1)))
+              (do (run-free r) (input-free in) res)))))))
 
   (fn test-choices-budget ((arena Arena))
     (@intent "The clause budget also caps one rule instance's choices: sriq-config sets the choices cap to the budget, and

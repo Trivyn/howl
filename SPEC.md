@@ -3010,12 +3010,18 @@ through the library, the same way el and el++ run.
   A normaliser refusal is a `Fault::input-error`, and `--strict` refuses any omission.
 - **One round budget.** `max-iterations` covers both runs: Run H takes what it needs, and Run C gets the rest. The
   `rounds` line is their sum, as el++'s phases share theirs (§5.4).
-- **The clause budget** is 500,000 clauses per run (`SRIQ_CLAUSE_BUDGET`). The owner chose 1,000,000 on 2026-10-13.
+- **The clause budget** is 500,000 clauses per run by default (`SRIQ_CLAUSE_BUDGET`). The owner chose 1,000,000 on 2026-10-13.
   It was halved before release, pending the owner's review (proposed AD; slice 11b): a W3C pigeonhole test
   (`WebOnt-description-logic-022`, 4 KB) passed 6 GB at 1,000,000, because its clauses are large, about 21
   literals each. At 500,000 it stops at 1.1 GB, and CCO still completes (1.0 GB). A run stops when
   its store passes the budget at a round boundary, or when a round's conclusions would take it past: the store's
   count plus the round's conclusions so far exceeds the budget.
+  - **Hosts may set it (0.8.3).** `howl_Options.clause_budget`, the Rust crate's `Config::sriq_clause_budget`
+    (§8.4): any value in `1..2147483647` (2^31 − 1), refused rather than clamped outside that. The bound is there
+    because the budget also caps one rule instance's choices (below), and it keeps that count's product in range;
+    it is the value `sriq-config` gives the contexts and Nom caps. It binds an explicit `sriq` run and `auto`'s
+    `sriq` run alike, so a larger one lets a caller ask for a thorough run where the default stops, and `auto`
+    steps down (§5.1) from whatever budget it was given. The CLI keeps the default.
   - **Why inside a round (slice 11b).** One round can outgrow memory long before the store passes the budget. OBI's
     Run H holds 716k clauses after round 6, and its seventh round takes the process from 5 GB past 16 GB. Its
     Run C's root derives 3.98M Hyper conclusions in one step. So the count is read after each context, and within
@@ -5783,6 +5789,12 @@ field each, so no engine struct reaches the header. `libhowl.a` with that header
   C it is `howl_run_omission_witness_len` and `howl_run_omission_witness`, and the probe
   equivalents. In Rust it is `OmissionReason::IrregularRbox { witness }`.
 - **It always runs non-strict.**
+- **The options** (`howl_Options`, Rust `Config`) are the worker count (`1..64`), the round cap
+  (`0..10000`), the profile or `auto`, the cancel flag, and since 0.8.3 `sriq`'s clause budget
+  (`clause_budget`, Rust `sriq_clause_budget`: `1..2147483647`, default 500,000;
+  [§5.5](#55-the-sriq-calculus)). A value out of range is refused by name
+  (`fault-invalid-options`, Rust `Fault::InvalidConfig`), never clamped. `howl_Options` grows only at
+  its end, and a C caller starts from `howl_default_options()`.
 - **An `Input`** holds one or more documents, each standardized apart as `-I` does, plus the
   caller's `imports_resolved` attestation. It is encoded as the CLI encodes, and classified by
   `howl.classify-encoded`, the CLI's own path as one call. So the CLI's goldens certify the crate's

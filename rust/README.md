@@ -50,7 +50,22 @@ A document that fails to parse returns `Fault::InputError`, and so does every la
 that input, because the triples before the error were already added.
 
 Choose the profile with `Config::selection`: `ProfileSelection::Explicit(Profile::El)` (the
-default), `Explicit(Profile::ElPlusPlus)`, or `Auto`.
+default), `Explicit(Profile::ElPlusPlus)`, `Explicit(Profile::Sriq)`, or `Auto`.
+
+`Config::sriq_clause_budget` is `sriq`'s clause budget per run (500,000 by default, `1..=2_147_483_647`). A
+`sriq` run that passes it stops at `Termination::ResourceLimit`, and `Auto` then steps down. Raise it
+for a thorough run where the default stops:
+
+```rust
+use howl::{Config, Profile, ProfileSelection, Reasoner};
+
+let config = Config {
+    selection: ProfileSelection::Explicit(Profile::Sriq),
+    sriq_clause_budget: 2_000_000,
+    ..Config::default()
+};
+let reasoner = Reasoner::with_config(config);
+```
 
 ## Report
 

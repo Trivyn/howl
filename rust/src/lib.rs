@@ -221,6 +221,28 @@ pub struct Config {
     pub max_iterations: u16,
     /// The calculus.
     pub selection: ProfileSelection,
+    /// sriq's clause budget per run (SPEC §5.5), `1..=2_147_483_647`: a
+    /// sriq run whose clause store passes it at a round boundary stops at
+    /// [`Termination::ResourceLimit`]. It also caps one rule instance's
+    /// choices, and the upper bound keeps that count in range. A count, never a clock, so the
+    /// report stays a function of the input and the budget. It binds an
+    /// explicit `Sriq` run and `Auto`'s sriq run; when `Auto`'s sriq run
+    /// passes it with nothing definitive, `Auto` steps down
+    /// ([`ProfileSelection`]). Other profiles ignore it.
+    ///
+    /// ```
+    /// use howl::{Config, Profile, ProfileSelection, Reasoner};
+    ///
+    /// // A thorough sriq run where the default budget stops.
+    /// let config = Config {
+    ///     selection: ProfileSelection::Explicit(Profile::Sriq),
+    ///     sriq_clause_budget: 2_000_000,
+    ///     ..Config::default()
+    /// };
+    /// let reasoner = Reasoner::with_config(config);
+    /// # let _ = reasoner;
+    /// ```
+    pub sriq_clause_budget: u64,
 }
 
 impl Default for Config {
@@ -237,6 +259,7 @@ impl Default for Config {
             } else {
                 ProfileSelection::Explicit(Profile::from_ffi(o.profile))
             },
+            sriq_clause_budget: o.clause_budget as u64,
         }
     }
 }
@@ -253,6 +276,8 @@ impl Config {
             profile,
             auto_select,
             cancel,
+            // Saturates: the engine refuses anything above its range by name.
+            clause_budget: i64::try_from(self.sriq_clause_budget).unwrap_or(i64::MAX),
         }
     }
 }
@@ -473,7 +498,8 @@ impl CancelToken {
 pub enum Termination {
     /// Saturation reached its fixpoint.
     Fixpoint,
-    /// The round budget ran out after this many rounds. The run is
+    /// A budget ran out after this many rounds: the round cap, or sriq's
+    /// clause budget ([`Config::sriq_clause_budget`]). The run is
     /// incomplete, so its verdict is never `Coherent`.
     ResourceLimit(u64),
 }
@@ -949,6 +975,7 @@ mod tests {
         assert_eq!(c.worker_count, 4);
         assert_eq!(c.max_iterations, 1000);
         assert_eq!(c.selection, ProfileSelection::Explicit(Profile::El));
+        assert_eq!(c.sriq_clause_budget, 500_000);
     }
 
     #[test]
@@ -990,6 +1017,9 @@ mod tests {
             Config { worker_count: 0, ..Config::default() },
             Config { worker_count: 65, ..Config::default() },
             Config { max_iterations: 10001, ..Config::default() },
+            Config { sriq_clause_budget: 0, ..Config::default() },
+            Config { sriq_clause_budget: 2_147_483_648, ..Config::default() },
+            Config { sriq_clause_budget: u64::MAX, ..Config::default() },
         ] {
             match Reasoner::with_config(c).classify(&Input::new()) {
                 Err(Fault::InvalidConfig(_)) => {}

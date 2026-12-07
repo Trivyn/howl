@@ -696,6 +696,7 @@ uint8_t howl_test_ran_as(howl_test_RunAs r, howl_types_Profile want);
 uint8_t howl_test_refused_as(howl_test_RunAs r, howl_types_Profile want);
 uint8_t howl_test_test_profile_selection(slop_arena* arena);
 uint8_t howl_test_test_auto_step_down(slop_arena* arena);
+int64_t howl_test_api_sriq_end(slop_arena* arena, slop_string path, int64_t budget);
 uint8_t howl_test_test_choices_budget(slop_arena* arena);
 uint8_t howl_test_choices_stopped(slop_arena* arena, slop_string path);
 uint8_t howl_test_step_says(slop_arena* arena, slop_string label, uint8_t ok);
@@ -799,7 +800,7 @@ typedef struct { slop_list_string xs; } howl_test__lambda_2038_env_t;
 
 static int64_t howl_test__lambda_2038(howl_test__lambda_2038_env_t* _env, int64_t i, int64_t j) { return howl_canon_string_cmp(howl_test_str_at_t(_env->xs, i), howl_test_str_at_t(_env->xs, j)); }
 
-static int64_t howl_test__lambda_2495(void* _env, int64_t a, int64_t b) { return ({ __auto_type ka = (2 - (a / 3)); __auto_type kb = (2 - (b / 3)); ((ka < kb) ? -1 : ((ka > kb) ? 1 : 0)); }); }
+static int64_t howl_test__lambda_2496(void* _env, int64_t a, int64_t b) { return ({ __auto_type ka = (2 - (a / 3)); __auto_type kb = (2 - (b / 3)); ((ka < kb) ? -1 : ((ka > kb) ? 1 : 0)); }); }
 
 howl_types_Saturation howl_test_empty_saturation(slop_arena* arena) {
     return ((howl_types_Saturation){.contexts = ({ static const slop_map_desc _d = SLOP_MAP_DESC(howl_types_Node, slop_hash_howl_types_Node, slop_eq_howl_types_Node, SLOP_KEY_HASHED, howl_types_Context); slop_map_new_ptr(arena, 0, &_d); }), .queues = ({ static const slop_map_desc _d = SLOP_MAP_DESC(howl_types_Node, slop_hash_howl_types_Node, slop_eq_howl_types_Node, SLOP_KEY_HASHED, howl_types_Queue); slop_map_new_ptr(arena, 0, &_d); }), .active = ({ static const slop_map_desc _d = SLOP_SET_DESC(howl_types_Node, slop_hash_howl_types_Node, slop_eq_howl_types_Node, SLOP_KEY_HASHED); slop_map_new_ptr(arena, 0, &_d); }), .active_count = 0, .iteration = 0});
@@ -13024,6 +13025,34 @@ uint8_t howl_test_test_public_api(slop_arena* arena) {
         }
         {
             __auto_type o = d;
+            o.clause_budget = 0;
+            if (!((howl_test_api_fault(o) == howl_FaultKind_fault_invalid_options))) {
+                ok = 0;
+            }
+        }
+        {
+            __auto_type o = d;
+            o.clause_budget = -1;
+            if (!((howl_test_api_fault(o) == howl_FaultKind_fault_invalid_options))) {
+                ok = 0;
+            }
+        }
+        {
+            __auto_type o = d;
+            o.clause_budget = 2147483648;
+            if (!(({ __auto_type _mv = howl_options_problem(o); _mv.has_value ? ({ __auto_type m = _mv.value; string_eq(m, SLOP_STR("clause_budget must be 1..2147483647")); }) : (0); }))) {
+                ok = 0;
+            }
+        }
+        {
+            __auto_type o = d;
+            o.clause_budget = 2147483647;
+            if (!(({ __auto_type _mv = howl_options_problem(o); _mv.has_value ? ({ __auto_type _ = _mv.value; 0; }) : (1); }))) {
+                ok = 0;
+            }
+        }
+        {
+            __auto_type o = d;
             __auto_type in = howl_input_new();
             o.profile = howl_types_Profile_profile_horn_sriq;
             {
@@ -13039,6 +13068,7 @@ uint8_t howl_test_test_public_api(slop_arena* arena) {
             __auto_type o = d;
             o.workers = 64;
             o.max_iterations = 0;
+            o.clause_budget = 1;
             if (!((howl_test_api_fault(o) == howl_FaultKind_fault_none))) {
                 ok = 0;
             }
@@ -14511,8 +14541,32 @@ uint8_t howl_test_test_auto_step_down(slop_arena* arena) {
         __auto_type slop_union = SLOP_STR("corpus/fixtures/out-of-profile/union.ttl");
         __auto_type slop_auto = ((howl_types_ProfileSelection){ .tag = howl_types_ProfileSelection_slop_auto });
         __auto_type sriq = ((howl_types_ProfileSelection){ .tag = howl_types_ProfileSelection_explicit, .data.explicit = howl_types_Profile_profile_sriq });
-        return ((howl_test_step_says(arena, SLOP_STR("default-config's clause budget is SRIQ_CLAUSE_BUDGET"), (((int64_t)(howl_types_default_config().clause_budget)) == howl_types_SRIQ_CLAUSE_BUDGET))) && (howl_test_step_says(arena, SLOP_STR("union, auto: sriq answers, no step-down"), howl_test_answered_by(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(slop_auto, 1000, howl_types_SRIQ_CLAUSE_BUDGET)), howl_types_Profile_profile_sriq, 0))) && (howl_test_step_says(arena, SLOP_STR("union, auto, budget 1: el answers (el and el++ tie), stepped down"), howl_test_answered_by(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(slop_auto, 1000, 1)), howl_types_Profile_profile_el, 1))) && (howl_test_step_says(arena, SLOP_STR("union, explicit sriq, budget 1: sriq, resource-limit, no step-down"), howl_test_capped_sriq(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(sriq, 1000, 1))))) && (howl_test_step_says(arena, SLOP_STR("union, auto, cap 0: the cap is the caller's, no step-down"), howl_test_capped_sriq(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(slop_auto, 0, howl_types_SRIQ_CLAUSE_BUDGET))))) && (howl_test_step_says(arena, SLOP_STR("union, auto, budget 1, cancelled: Fault::cancelled"), howl_test_is_cancelled(howl_test_classify_cfg(arena, slop_union, howl_test_cancelled_cfg(howl_test_with_budget(slop_auto, 1000, 1)))))) && (howl_test_step_scan(arena, SLOP_STR("corpus/fixtures/sriq/step-down-early-unsat.ttl"))));
+        return ((howl_test_step_says(arena, SLOP_STR("default-config's clause budget is SRIQ_CLAUSE_BUDGET"), (((int64_t)(howl_types_default_config().clause_budget)) == howl_types_SRIQ_CLAUSE_BUDGET))) && (howl_test_step_says(arena, SLOP_STR("union, auto: sriq answers, no step-down"), howl_test_answered_by(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(slop_auto, 1000, howl_types_SRIQ_CLAUSE_BUDGET)), howl_types_Profile_profile_sriq, 0))) && (howl_test_step_says(arena, SLOP_STR("union, auto, budget 1: el answers (el and el++ tie), stepped down"), howl_test_answered_by(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(slop_auto, 1000, 1)), howl_types_Profile_profile_el, 1))) && (howl_test_step_says(arena, SLOP_STR("union, explicit sriq, budget 1: sriq, resource-limit, no step-down"), howl_test_capped_sriq(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(sriq, 1000, 1))))) && (howl_test_step_says(arena, SLOP_STR("union, auto, cap 0: the cap is the caller's, no step-down"), howl_test_capped_sriq(howl_test_classify_cfg(arena, slop_union, howl_test_with_budget(slop_auto, 0, howl_types_SRIQ_CLAUSE_BUDGET))))) && (howl_test_step_says(arena, SLOP_STR("union, auto, budget 1, cancelled: Fault::cancelled"), howl_test_is_cancelled(howl_test_classify_cfg(arena, slop_union, howl_test_cancelled_cfg(howl_test_with_budget(slop_auto, 1000, 1)))))) && (howl_test_step_says(arena, SLOP_STR("default-options' clause budget is SRIQ_CLAUSE_BUDGET"), (howl_default_options().clause_budget == howl_types_SRIQ_CLAUSE_BUDGET))) && (howl_test_step_says(arena, SLOP_STR("union through the API, explicit sriq, clause budget 1: resource-limit"), (howl_test_api_sriq_end(arena, slop_union, 1) == 0))) && (howl_test_step_says(arena, SLOP_STR("union through the API, explicit sriq, default clause budget: fixpoint"), (howl_test_api_sriq_end(arena, slop_union, howl_types_SRIQ_CLAUSE_BUDGET) == 1))) && (howl_test_step_scan(arena, SLOP_STR("corpus/fixtures/sriq/step-down-early-unsat.ttl"))));
     }
+}
+
+int64_t howl_test_api_sriq_end(slop_arena* arena, slop_string path, int64_t budget) {
+    __auto_type _mv_2433 = howl_test_file_text(arena, path);
+    if (!_mv_2433.has_value) {
+        return -1;
+    } else if (_mv_2433.has_value) {
+        __auto_type text = _mv_2433.value;
+        {
+            __auto_type o = howl_default_options();
+            __auto_type in = howl_input_new();
+            o.profile = howl_types_Profile_profile_sriq;
+            o.clause_budget = budget;
+            howl_input_add_turtle(in, text);
+            {
+                __auto_type r = howl_run_classify(in, o);
+                __auto_type res = (((howl_run_ok(r) && (howl_run_profile(r) == howl_types_Profile_profile_sriq))) ? ((howl_test_is_fixpoint(howl_run_termination(r))) ? 1 : 0) : -1);
+                howl_run_free(r);
+                howl_input_free(in);
+                return res;
+            }
+        }
+    }
+    SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_choices_budget(slop_arena* arena) {
@@ -14525,12 +14579,12 @@ uint8_t howl_test_test_choices_budget(slop_arena* arena) {
 }
 
 uint8_t howl_test_choices_stopped(slop_arena* arena, slop_string path) {
-    __auto_type _mv_2433 = howl_test_split_load(arena, path);
-    if (!_mv_2433.is_ok) {
-        __auto_type m = _mv_2433.data.err;
+    __auto_type _mv_2434 = howl_test_split_load(arena, path);
+    if (!_mv_2434.is_ok) {
+        __auto_type m = _mv_2434.data.err;
         return 0;
-    } else if (_mv_2433.is_ok) {
-        __auto_type in = _mv_2433.data.ok;
+    } else if (_mv_2434.is_ok) {
+        __auto_type in = _mv_2434.data.ok;
         {
             __auto_type h = howl_sriqabox_split_run_of(arena, in.h, in.c, in.has_c, 0, howl_sriqabox_sriq_config(1000, 50000, 0)).h.res;
             return ((h.status == howl_sriqref_RefStatus_rs_product) && (howl_sriqground_view_total(h.st) <= 50000));
@@ -14544,7 +14598,7 @@ uint8_t howl_test_step_says(slop_arena* arena, slop_string label, uint8_t ok) {
         return 1;
     } else {
         printf("%s", "  [sriq 11b] ");
-        (void)(({ slop_string _ps_2434 = (label); printf("%.*s\n", (int)_ps_2434.len, _ps_2434.data); }));
+        (void)(({ slop_string _ps_2435 = (label); printf("%.*s\n", (int)_ps_2435.len, _ps_2435.data); }));
         return 0;
     }
 }
@@ -14553,8 +14607,8 @@ howl_types_ReasonerConfig howl_test_with_budget(howl_types_ProfileSelection sel,
     {
         __auto_type cfg = howl_types_default_config();
         cfg.selection = sel;
-        cfg.max_iterations = ((uint16_t)(SLOP_RANGE(uint16_t, rounds, 1, 1, 0, 10000, "(Int 0 .. 10000) at test.slop:11973:59")));
-        cfg.clause_budget = ((int64_t)(SLOP_RANGE(int64_t, budget, 1, 0, 1, 0, "(Int 1 ..) at test.slop:11974:52")));
+        cfg.max_iterations = ((uint16_t)(SLOP_RANGE(uint16_t, rounds, 1, 1, 0, 10000, "(Int 0 .. 10000) at test.slop:12010:59")));
+        cfg.clause_budget = ((int64_t)(SLOP_RANGE(int64_t, budget, 1, 0, 1, 0, "(Int 1 ..) at test.slop:12011:52")));
         return cfg;
     }
 }
@@ -14568,36 +14622,36 @@ howl_types_ReasonerConfig howl_test_cancelled_cfg(howl_types_ReasonerConfig cfg)
 }
 
 slop_result_howl_types_Outcome_howl_types_Fault howl_test_classify_cfg(slop_arena* arena, slop_string path, howl_types_ReasonerConfig cfg) {
-    __auto_type _mv_2435 = slop_rdf_ttl_parse_ttl_file(arena, path);
-    if (_mv_2435.is_ok) {
-        __auto_type g = _mv_2435.data.ok;
+    __auto_type _mv_2436 = slop_rdf_ttl_parse_ttl_file(arena, path);
+    if (_mv_2436.is_ok) {
+        __auto_type g = _mv_2436.data.ok;
         return howl_classify(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }), cfg);
-    } else if (!_mv_2435.is_ok) {
-        __auto_type _ = _mv_2435.data.err;
+    } else if (!_mv_2436.is_ok) {
+        __auto_type _ = _mv_2436.data.err;
         return ((slop_result_howl_types_Outcome_howl_types_Fault){ .is_ok = false, .data.err = ((howl_types_Fault){ .tag = howl_types_Fault_input_error, .data.input_error = SLOP_STR("unreadable fixture") }) });
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_answered_by(slop_result_howl_types_Outcome_howl_types_Fault r, howl_types_Profile p, uint8_t stepped) {
-    __auto_type _mv_2436 = r;
-    if (_mv_2436.is_ok) {
-        __auto_type o = _mv_2436.data.ok;
+    __auto_type _mv_2437 = r;
+    if (_mv_2437.is_ok) {
+        __auto_type o = _mv_2437.data.ok;
         return ((o.profile == p) && (o.stepped_down == stepped));
-    } else if (!_mv_2436.is_ok) {
-        __auto_type _ = _mv_2436.data.err;
+    } else if (!_mv_2437.is_ok) {
+        __auto_type _ = _mv_2437.data.err;
         return 0;
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_capped_sriq(slop_result_howl_types_Outcome_howl_types_Fault r) {
-    __auto_type _mv_2437 = r;
-    if (_mv_2437.is_ok) {
-        __auto_type o = _mv_2437.data.ok;
+    __auto_type _mv_2438 = r;
+    if (_mv_2438.is_ok) {
+        __auto_type o = _mv_2438.data.ok;
         return (((o.profile == howl_types_Profile_profile_sriq)) && (!(o.stepped_down)) && (!(howl_test_is_fixpoint(o.termination))));
-    } else if (!_mv_2437.is_ok) {
-        __auto_type _ = _mv_2437.data.err;
+    } else if (!_mv_2438.is_ok) {
+        __auto_type _ = _mv_2438.data.err;
         return 0;
     }
     SLOP_UNREACHABLE();
@@ -14629,12 +14683,12 @@ uint8_t howl_test_step_scan(slop_arena* arena, slop_string path) {
 }
 
 int64_t howl_test_step_at(slop_arena* arena, slop_string path, int64_t b) {
-    __auto_type _mv_2438 = howl_test_classify_cfg(arena, path, howl_test_with_budget(((howl_types_ProfileSelection){ .tag = howl_types_ProfileSelection_explicit, .data.explicit = howl_types_Profile_profile_sriq }), 1000, b));
-    if (!_mv_2438.is_ok) {
-        __auto_type _ = _mv_2438.data.err;
+    __auto_type _mv_2439 = howl_test_classify_cfg(arena, path, howl_test_with_budget(((howl_types_ProfileSelection){ .tag = howl_types_ProfileSelection_explicit, .data.explicit = howl_types_Profile_profile_sriq }), 1000, b));
+    if (!_mv_2439.is_ok) {
+        __auto_type _ = _mv_2439.data.err;
         return -1;
-    } else if (_mv_2438.is_ok) {
-        __auto_type eo = _mv_2438.data.ok;
+    } else if (_mv_2439.is_ok) {
+        __auto_type eo = _mv_2439.data.ok;
         {
             __auto_type stopped = !(howl_test_is_fixpoint(eo.termination));
             __auto_type found = howl_types_findings_are_incoherent(eo.findings);
@@ -14654,16 +14708,16 @@ int64_t howl_test_step_at(slop_arena* arena, slop_string path, int64_t b) {
 }
 
 uint8_t howl_test_step_agrees(slop_result_howl_types_Outcome_howl_types_Fault a, uint8_t want) {
-    __auto_type _mv_2439 = a;
-    if (_mv_2439.is_ok) {
-        __auto_type o = _mv_2439.data.ok;
+    __auto_type _mv_2440 = a;
+    if (_mv_2440.is_ok) {
+        __auto_type o = _mv_2440.data.ok;
         if (want) {
             return (o.stepped_down && (o.profile != howl_types_Profile_profile_sriq));
         } else {
             return (!(o.stepped_down) && (o.profile == howl_types_Profile_profile_sriq));
         }
-    } else if (!_mv_2439.is_ok) {
-        __auto_type _ = _mv_2439.data.err;
+    } else if (!_mv_2440.is_ok) {
+        __auto_type _ = _mv_2440.data.err;
         return 0;
     }
     SLOP_UNREACHABLE();
@@ -14678,11 +14732,11 @@ uint8_t howl_test_test_dropped_rung_refusal(slop_arena* arena) {
 }
 
 uint8_t howl_test_name_round_trips(howl_types_Profile p) {
-    __auto_type _mv_2440 = howl_select_parse_profile(howl_select_profile_name(p));
-    if (_mv_2440.has_value) {
-        __auto_type q = _mv_2440.value;
+    __auto_type _mv_2441 = howl_select_parse_profile(howl_select_profile_name(p));
+    if (_mv_2441.has_value) {
+        __auto_type q = _mv_2441.value;
         return (q == p);
-    } else if (!_mv_2440.has_value) {
+    } else if (!_mv_2441.has_value) {
         return 0;
     }
     SLOP_UNREACHABLE();
@@ -14693,19 +14747,19 @@ uint8_t howl_test_test_strict_refuses_past_omissions(slop_arena* arena) {
 }
 
 uint8_t howl_test_test_nary_chain_decomposes_left_associated(slop_arena* arena) {
-    __auto_type _mv_2441 = howl_test_normalize_fixture(arena, SLOP_STR("corpus/fixtures/v0/property-chain-nary.ttl"));
-    if (!_mv_2441.has_value) {
+    __auto_type _mv_2442 = howl_test_normalize_fixture(arena, SLOP_STR("corpus/fixtures/v0/property-chain-nary.ttl"));
+    if (!_mv_2442.has_value) {
         return 0;
-    } else if (_mv_2441.has_value) {
-        __auto_type no = _mv_2441.value;
+    } else if (_mv_2442.has_value) {
+        __auto_type no = _mv_2442.value;
         {
             int64_t chains = 0;
             {
                 __auto_type _coll = no.axioms;
                 for (size_t _i = 0; _i < _coll.len; _i++) {
                     __auto_type a = _coll.data[_i];
-                    __auto_type _mv_2442 = a;
-                    switch (_mv_2442.tag) {
+                    __auto_type _mv_2443 = a;
+                    switch (_mv_2443.tag) {
                         case howl_types_NormAxiom_role_chain:
                         {
                             chains = (chains + 1);
@@ -14724,33 +14778,33 @@ uint8_t howl_test_test_nary_chain_decomposes_left_associated(slop_arena* arena) 
 }
 
 slop_option_u8 howl_test_regularity_of(slop_arena* arena, slop_string path) {
-    __auto_type _mv_2443 = slop_rdf_ttl_parse_ttl_file(arena, path);
-    if (!_mv_2443.is_ok) {
-        __auto_type _ = _mv_2443.data.err;
+    __auto_type _mv_2444 = slop_rdf_ttl_parse_ttl_file(arena, path);
+    if (!_mv_2444.is_ok) {
+        __auto_type _ = _mv_2444.data.err;
         return (slop_option_u8){.has_value = false};
-    } else if (_mv_2443.is_ok) {
-        __auto_type g = _mv_2443.data.ok;
-        __auto_type _mv_2444 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
-        if (!_mv_2444.is_ok) {
-            __auto_type _ = _mv_2444.data.err;
+    } else if (_mv_2444.is_ok) {
+        __auto_type g = _mv_2444.data.ok;
+        __auto_type _mv_2445 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
+        if (!_mv_2445.is_ok) {
+            __auto_type _ = _mv_2445.data.err;
             return (slop_option_u8){.has_value = false};
-        } else if (_mv_2444.is_ok) {
-            __auto_type s0 = _mv_2444.data.ok;
-            __auto_type _mv_2445 = howl_decode_decode_axioms(arena, s0.dict, s0.triples);
-            if (!_mv_2445.is_ok) {
-                __auto_type _ = _mv_2445.data.err;
+        } else if (_mv_2445.is_ok) {
+            __auto_type s0 = _mv_2445.data.ok;
+            __auto_type _mv_2446 = howl_decode_decode_axioms(arena, s0.dict, s0.triples);
+            if (!_mv_2446.is_ok) {
+                __auto_type _ = _mv_2446.data.err;
                 return (slop_option_u8){.has_value = false};
-            } else if (_mv_2445.is_ok) {
-                __auto_type s1 = _mv_2445.data.ok;
-                __auto_type _mv_2446 = howl_gate_check_regularity(arena, howl_gate_expand_sugar(arena, s1.axioms));
-                switch (_mv_2446.tag) {
+            } else if (_mv_2446.is_ok) {
+                __auto_type s1 = _mv_2446.data.ok;
+                __auto_type _mv_2447 = howl_gate_check_regularity(arena, howl_gate_expand_sugar(arena, s1.axioms));
+                switch (_mv_2447.tag) {
                     case howl_gate_RboxVerdict_rbox_regular:
                     {
                         return (slop_option_u8){.has_value = 1, .value = 1};
                     }
                     case howl_gate_RboxVerdict_rbox_irregular:
                     {
-                        __auto_type _ = _mv_2446.data.rbox_irregular;
+                        __auto_type _ = _mv_2447.data.rbox_irregular;
                         return (slop_option_u8){.has_value = 1, .value = 0};
                     }
                 }
@@ -14764,29 +14818,18 @@ slop_option_u8 howl_test_regularity_of(slop_arena* arena, slop_string path) {
 }
 
 uint8_t howl_test_test_regularity_rejects_mutual_recursion(slop_arena* arena) {
-    __auto_type _mv_2447 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/hazards/rbox-regularity-reject.ttl"));
-    if (!_mv_2447.has_value) {
+    __auto_type _mv_2448 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/hazards/rbox-regularity-reject.ttl"));
+    if (!_mv_2448.has_value) {
         return 0;
-    } else if (_mv_2447.has_value) {
-        __auto_type regular = _mv_2447.value;
+    } else if (_mv_2448.has_value) {
+        __auto_type regular = _mv_2448.value;
         return !(regular);
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_regularity_accepts_equivalence_and_transitivity(slop_arena* arena) {
-    __auto_type _mv_2448 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/hazards/rbox-regularity-accept.ttl"));
-    if (!_mv_2448.has_value) {
-        return 0;
-    } else if (_mv_2448.has_value) {
-        __auto_type regular = _mv_2448.value;
-        return regular;
-    }
-    SLOP_UNREACHABLE();
-}
-
-uint8_t howl_test_test_regularity_accepts_plain_subproperty(slop_arena* arena) {
-    __auto_type _mv_2449 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/v0/subproperty.ttl"));
+    __auto_type _mv_2449 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/hazards/rbox-regularity-accept.ttl"));
     if (!_mv_2449.has_value) {
         return 0;
     } else if (_mv_2449.has_value) {
@@ -14796,8 +14839,8 @@ uint8_t howl_test_test_regularity_accepts_plain_subproperty(slop_arena* arena) {
     SLOP_UNREACHABLE();
 }
 
-uint8_t howl_test_test_regularity_accepts_nary_chain(slop_arena* arena) {
-    __auto_type _mv_2450 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/v0/property-chain-nary.ttl"));
+uint8_t howl_test_test_regularity_accepts_plain_subproperty(slop_arena* arena) {
+    __auto_type _mv_2450 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/v0/subproperty.ttl"));
     if (!_mv_2450.has_value) {
         return 0;
     } else if (_mv_2450.has_value) {
@@ -14807,12 +14850,23 @@ uint8_t howl_test_test_regularity_accepts_nary_chain(slop_arena* arena) {
     SLOP_UNREACHABLE();
 }
 
-uint8_t howl_test_test_irregular_rbox_is_omitted_whole(slop_arena* arena) {
-    __auto_type _mv_2451 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/hazards/rbox-regularity-reject.ttl"));
+uint8_t howl_test_test_regularity_accepts_nary_chain(slop_arena* arena) {
+    __auto_type _mv_2451 = howl_test_regularity_of(arena, SLOP_STR("corpus/fixtures/v0/property-chain-nary.ttl"));
     if (!_mv_2451.has_value) {
         return 0;
     } else if (_mv_2451.has_value) {
-        __auto_type gr = _mv_2451.value;
+        __auto_type regular = _mv_2451.value;
+        return regular;
+    }
+    SLOP_UNREACHABLE();
+}
+
+uint8_t howl_test_test_irregular_rbox_is_omitted_whole(slop_arena* arena) {
+    __auto_type _mv_2452 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/hazards/rbox-regularity-reject.ttl"));
+    if (!_mv_2452.has_value) {
+        return 0;
+    } else if (_mv_2452.has_value) {
+        __auto_type gr = _mv_2452.value;
         return ((((int64_t)(((int64_t)((gr.omissions).len)))) > 0) && (howl_test_count_variant_chain(gr.accepted) == 0));
     }
     SLOP_UNREACHABLE();
@@ -14823,24 +14877,24 @@ slop_option_howl_gate_GateResult howl_test_gate_fixture(slop_arena* arena, slop_
 }
 
 slop_option_howl_gate_GateResult howl_test_gate_fixture_in(slop_arena* arena, slop_string path, howl_types_Profile p) {
-    __auto_type _mv_2452 = slop_rdf_ttl_parse_ttl_file(arena, path);
-    if (!_mv_2452.is_ok) {
-        __auto_type _ = _mv_2452.data.err;
+    __auto_type _mv_2453 = slop_rdf_ttl_parse_ttl_file(arena, path);
+    if (!_mv_2453.is_ok) {
+        __auto_type _ = _mv_2453.data.err;
         return (slop_option_howl_gate_GateResult){.has_value = false};
-    } else if (_mv_2452.is_ok) {
-        __auto_type g = _mv_2452.data.ok;
-        __auto_type _mv_2453 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
-        if (!_mv_2453.is_ok) {
-            __auto_type _ = _mv_2453.data.err;
+    } else if (_mv_2453.is_ok) {
+        __auto_type g = _mv_2453.data.ok;
+        __auto_type _mv_2454 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
+        if (!_mv_2454.is_ok) {
+            __auto_type _ = _mv_2454.data.err;
             return (slop_option_howl_gate_GateResult){.has_value = false};
-        } else if (_mv_2453.is_ok) {
-            __auto_type s0 = _mv_2453.data.ok;
-            __auto_type _mv_2454 = howl_decode_decode_axioms(arena, s0.dict, s0.triples);
-            if (!_mv_2454.is_ok) {
-                __auto_type _ = _mv_2454.data.err;
+        } else if (_mv_2454.is_ok) {
+            __auto_type s0 = _mv_2454.data.ok;
+            __auto_type _mv_2455 = howl_decode_decode_axioms(arena, s0.dict, s0.triples);
+            if (!_mv_2455.is_ok) {
+                __auto_type _ = _mv_2455.data.err;
                 return (slop_option_howl_gate_GateResult){.has_value = false};
-            } else if (_mv_2454.is_ok) {
-                __auto_type s1 = _mv_2454.data.ok;
+            } else if (_mv_2455.is_ok) {
+                __auto_type s1 = _mv_2455.data.ok;
                 return (slop_option_howl_gate_GateResult){.has_value = 1, .value = howl_gate_gate_axioms(arena, s1.axioms, s1.signature, howl_test_carried_of(arena, s0, s1), p)};
             }
             SLOP_UNREACHABLE();
@@ -14857,11 +14911,11 @@ int64_t howl_test_count_variant_chain(slop_list_howl_owl2_RawAxiom axs) {
             __auto_type _coll = axs;
             for (size_t _i = 0; _i < _coll.len; _i++) {
                 __auto_type a = _coll.data[_i];
-                __auto_type _mv_2455 = a;
-                switch (_mv_2455.tag) {
+                __auto_type _mv_2456 = a;
+                switch (_mv_2456.tag) {
                     case howl_owl2_RawAxiom_ra_property_chain:
                     {
-                        __auto_type _ = _mv_2455.data.ra_property_chain;
+                        __auto_type _ = _mv_2456.data.ra_property_chain;
                         n = (n + 1);
                         break;
                     }
@@ -14882,11 +14936,11 @@ int64_t howl_test_count_variant_disjoint(slop_list_howl_owl2_RawAxiom axs) {
             __auto_type _coll = axs;
             for (size_t _i = 0; _i < _coll.len; _i++) {
                 __auto_type a = _coll.data[_i];
-                __auto_type _mv_2456 = a;
-                switch (_mv_2456.tag) {
+                __auto_type _mv_2457 = a;
+                switch (_mv_2457.tag) {
                     case howl_owl2_RawAxiom_ra_disjoint_classes:
                     {
-                        __auto_type _ = _mv_2456.data.ra_disjoint_classes;
+                        __auto_type _ = _mv_2457.data.ra_disjoint_classes;
                         n = (n + 1);
                         break;
                     }
@@ -14907,8 +14961,8 @@ int64_t howl_test_count_variant_subclass(slop_list_howl_owl2_RawAxiom axs) {
             __auto_type _coll = axs;
             for (size_t _i = 0; _i < _coll.len; _i++) {
                 __auto_type a = _coll.data[_i];
-                __auto_type _mv_2457 = a;
-                switch (_mv_2457.tag) {
+                __auto_type _mv_2458 = a;
+                switch (_mv_2458.tag) {
                     case howl_owl2_RawAxiom_ra_sub_class_of:
                     {
                         n = (n + 1);
@@ -14925,66 +14979,66 @@ int64_t howl_test_count_variant_subclass(slop_list_howl_owl2_RawAxiom axs) {
 }
 
 uint8_t howl_test_test_gate_annotation_heavy_is_clean(slop_arena* arena) {
-    __auto_type _mv_2458 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/hazards/annotation-heavy.ttl"));
-    if (!_mv_2458.has_value) {
+    __auto_type _mv_2459 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/hazards/annotation-heavy.ttl"));
+    if (!_mv_2459.has_value) {
         return 0;
-    } else if (_mv_2458.has_value) {
-        __auto_type gr = _mv_2458.value;
+    } else if (_mv_2459.has_value) {
+        __auto_type gr = _mv_2459.value;
         return ((((int64_t)(((int64_t)((gr.omissions).len)))) == 0) && (howl_test_count_variant_subclass(gr.accepted) > 0));
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_gate_carries_import_omissions(slop_arena* arena) {
-    __auto_type _mv_2459 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/hazards/unattested-import.ttl"));
-    if (!_mv_2459.has_value) {
+    __auto_type _mv_2460 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/hazards/unattested-import.ttl"));
+    if (!_mv_2460.has_value) {
         return 0;
-    } else if (_mv_2459.has_value) {
-        __auto_type gr = _mv_2459.value;
+    } else if (_mv_2460.has_value) {
+        __auto_type gr = _mv_2460.value;
         return (((int64_t)(((int64_t)((gr.omissions).len)))) == 1);
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_sugar_transitivity_becomes_a_chain(slop_arena* arena) {
-    __auto_type _mv_2460 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/v0/transitive.ttl"));
-    if (!_mv_2460.has_value) {
+    __auto_type _mv_2461 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/v0/transitive.ttl"));
+    if (!_mv_2461.has_value) {
         return 0;
-    } else if (_mv_2460.has_value) {
-        __auto_type gr = _mv_2460.value;
+    } else if (_mv_2461.has_value) {
+        __auto_type gr = _mv_2461.value;
         return ((howl_test_count_variant_chain(gr.accepted) > 0) && (((int64_t)(((int64_t)((gr.omissions).len)))) == 0));
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_sugar_nary_disjointness_becomes_pairs(slop_arena* arena) {
-    __auto_type _mv_2461 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/v0/disjoint-nary.ttl"));
-    if (!_mv_2461.has_value) {
+    __auto_type _mv_2462 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/v0/disjoint-nary.ttl"));
+    if (!_mv_2462.has_value) {
         return 0;
-    } else if (_mv_2461.has_value) {
-        __auto_type gr = _mv_2461.value;
+    } else if (_mv_2462.has_value) {
+        __auto_type gr = _mv_2462.value;
         return (howl_test_count_variant_disjoint(gr.accepted) == 3);
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_sugar_equivalence_is_a_star_not_all_pairs(slop_arena* arena) {
-    __auto_type _mv_2462 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/v0/equivalent-classes.ttl"));
-    if (!_mv_2462.has_value) {
+    __auto_type _mv_2463 = howl_test_gate_fixture(arena, SLOP_STR("corpus/fixtures/v0/equivalent-classes.ttl"));
+    if (!_mv_2463.has_value) {
         return 0;
-    } else if (_mv_2462.has_value) {
-        __auto_type gr = _mv_2462.value;
+    } else if (_mv_2463.has_value) {
+        __auto_type gr = _mv_2463.value;
         return ((howl_test_count_variant_subclass(gr.accepted) > 0) && (((int64_t)(((int64_t)((gr.omissions).len)))) == 0));
     }
     SLOP_UNREACHABLE();
 }
 
 int64_t howl_test_gate_omission_count(slop_arena* arena, slop_string path) {
-    __auto_type _mv_2463 = howl_test_gate_fixture(arena, path);
-    if (!_mv_2463.has_value) {
+    __auto_type _mv_2464 = howl_test_gate_fixture(arena, path);
+    if (!_mv_2464.has_value) {
         return -1;
-    } else if (_mv_2463.has_value) {
-        __auto_type gr = _mv_2463.value;
+    } else if (_mv_2464.has_value) {
+        __auto_type gr = _mv_2464.value;
         return ((int64_t)(((int64_t)((gr.omissions).len))));
     }
     SLOP_UNREACHABLE();
@@ -15020,9 +15074,9 @@ uint8_t howl_test_test_gate_accepts_every_v0_fixture(slop_arena* arena) {
                 __auto_type p = _coll.data[_i];
                 if (howl_test_gate_omission_count(arena, p) != 0) {
                     printf("%s", "  [gate] expected 0 omissions, got ");
-                    (void)(({ slop_string _ps_2464 = (int_to_string(arena, howl_test_gate_omission_count(arena, p))); printf("%.*s", (int)_ps_2464.len, _ps_2464.data); }));
+                    (void)(({ slop_string _ps_2465 = (int_to_string(arena, howl_test_gate_omission_count(arena, p))); printf("%.*s", (int)_ps_2465.len, _ps_2465.data); }));
                     printf("%s", " in ");
-                    (void)(({ slop_string _ps_2465 = (p); printf("%.*s\n", (int)_ps_2465.len, _ps_2465.data); }));
+                    (void)(({ slop_string _ps_2466 = (p); printf("%.*s\n", (int)_ps_2466.len, _ps_2466.data); }));
                     ok = 0;
                 }
             }
@@ -15055,9 +15109,9 @@ uint8_t howl_test_test_gate_rejects_every_out_of_profile_fixture(slop_arena* are
                 __auto_type p = _coll.data[_i];
                 if (howl_test_gate_omission_count(arena, p) < 1) {
                     printf("%s", "  [gate] expected >=1 omission, got ");
-                    (void)(({ slop_string _ps_2466 = (int_to_string(arena, howl_test_gate_omission_count(arena, p))); printf("%.*s", (int)_ps_2466.len, _ps_2466.data); }));
+                    (void)(({ slop_string _ps_2467 = (int_to_string(arena, howl_test_gate_omission_count(arena, p))); printf("%.*s", (int)_ps_2467.len, _ps_2467.data); }));
                     printf("%s", " in ");
-                    (void)(({ slop_string _ps_2467 = (p); printf("%.*s\n", (int)_ps_2467.len, _ps_2467.data); }));
+                    (void)(({ slop_string _ps_2468 = (p); printf("%.*s\n", (int)_ps_2468.len, _ps_2468.data); }));
                     ok = 0;
                 }
             }
@@ -15067,18 +15121,18 @@ uint8_t howl_test_test_gate_rejects_every_out_of_profile_fixture(slop_arena* are
 }
 
 slop_option_howl_owl2_Signature howl_test_signature_of_fixture(slop_arena* arena, slop_string path) {
-    __auto_type _mv_2468 = slop_rdf_ttl_parse_ttl_file(arena, path);
-    if (!_mv_2468.is_ok) {
-        __auto_type _ = _mv_2468.data.err;
+    __auto_type _mv_2469 = slop_rdf_ttl_parse_ttl_file(arena, path);
+    if (!_mv_2469.is_ok) {
+        __auto_type _ = _mv_2469.data.err;
         return (slop_option_howl_owl2_Signature){.has_value = false};
-    } else if (_mv_2468.is_ok) {
-        __auto_type g = _mv_2468.data.ok;
-        __auto_type _mv_2469 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
-        if (!_mv_2469.is_ok) {
-            __auto_type _ = _mv_2469.data.err;
+    } else if (_mv_2469.is_ok) {
+        __auto_type g = _mv_2469.data.ok;
+        __auto_type _mv_2470 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
+        if (!_mv_2470.is_ok) {
+            __auto_type _ = _mv_2470.data.err;
             return (slop_option_howl_owl2_Signature){.has_value = false};
-        } else if (_mv_2469.is_ok) {
-            __auto_type s0 = _mv_2469.data.ok;
+        } else if (_mv_2470.is_ok) {
+            __auto_type s0 = _mv_2470.data.ok;
             return (slop_option_howl_owl2_Signature){.has_value = 1, .value = howl_decode_build_signature(arena, s0.dict, s0.triples)};
         }
         SLOP_UNREACHABLE();
@@ -15087,59 +15141,59 @@ slop_option_howl_owl2_Signature howl_test_signature_of_fixture(slop_arena* arena
 }
 
 uint8_t howl_test_test_declared_unused_class_reaches_the_signature(slop_arena* arena) {
-    __auto_type _mv_2470 = howl_test_signature_of_fixture(arena, SLOP_STR("corpus/fixtures/hazards/declared-unused-class.ttl"));
-    if (!_mv_2470.has_value) {
+    __auto_type _mv_2471 = howl_test_signature_of_fixture(arena, SLOP_STR("corpus/fixtures/hazards/declared-unused-class.ttl"));
+    if (!_mv_2471.has_value) {
         return 0;
-    } else if (_mv_2470.has_value) {
-        __auto_type sig = _mv_2470.value;
+    } else if (_mv_2471.has_value) {
+        __auto_type sig = _mv_2471.value;
         return (howl_owl2_signature_has_class(sig, ((slop_rdf_rdf_IRI){.value = SLOP_STR("http://example.org/t#Unused")})) && howl_owl2_signature_has_class(sig, ((slop_rdf_rdf_IRI){.value = SLOP_STR("http://example.org/t#A")})));
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_builtins_are_declared(slop_arena* arena) {
-    __auto_type _mv_2471 = howl_test_signature_of_fixture(arena, SLOP_STR("corpus/fixtures/hazards/declared-unused-class.ttl"));
-    if (!_mv_2471.has_value) {
+    __auto_type _mv_2472 = howl_test_signature_of_fixture(arena, SLOP_STR("corpus/fixtures/hazards/declared-unused-class.ttl"));
+    if (!_mv_2472.has_value) {
         return 0;
-    } else if (_mv_2471.has_value) {
-        __auto_type sig = _mv_2471.value;
+    } else if (_mv_2472.has_value) {
+        __auto_type sig = _mv_2472.value;
         return (howl_owl2_signature_has_class(sig, ((slop_rdf_rdf_IRI){.value = slop_rdf_vocab_OWL_THING})) && howl_owl2_signature_has_annotation_property(sig, ((slop_rdf_rdf_IRI){.value = slop_rdf_vocab_RDFS_LABEL})));
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_test_custom_annotation_property_is_recognized(slop_arena* arena) {
-    __auto_type _mv_2472 = howl_test_signature_of_fixture(arena, SLOP_STR("corpus/fixtures/hazards/annotation-heavy.ttl"));
-    if (!_mv_2472.has_value) {
+    __auto_type _mv_2473 = howl_test_signature_of_fixture(arena, SLOP_STR("corpus/fixtures/hazards/annotation-heavy.ttl"));
+    if (!_mv_2473.has_value) {
         return 0;
-    } else if (_mv_2472.has_value) {
-        __auto_type sig = _mv_2472.value;
+    } else if (_mv_2473.has_value) {
+        __auto_type sig = _mv_2473.value;
         return ((howl_owl2_signature_has_annotation_property(sig, ((slop_rdf_rdf_IRI){.value = SLOP_STR("http://example.org/t#curatorNote")}))) && (howl_owl2_signature_has_class(sig, ((slop_rdf_rdf_IRI){.value = SLOP_STR("http://example.org/t#A")}))) && (!(howl_owl2_signature_has_class(sig, ((slop_rdf_rdf_IRI){.value = SLOP_STR("http://example.org/t#curatorNote")})))));
     }
     SLOP_UNREACHABLE();
 }
 
 uint8_t howl_test_is_named_class(howl_owl2_RawConcept c, slop_string iri) {
-    __auto_type _mv_2473 = c;
-    switch (_mv_2473.tag) {
+    __auto_type _mv_2474 = c;
+    switch (_mv_2474.tag) {
         case howl_owl2_RawConcept_rc_name:
         {
-            __auto_type nd = _mv_2473.data.rc_name;
-            __auto_type _mv_2474 = nd;
-            switch (_mv_2474.tag) {
+            __auto_type nd = _mv_2474.data.rc_name;
+            __auto_type _mv_2475 = nd;
+            switch (_mv_2475.tag) {
                 case howl_types_Node_class_node:
                 {
-                    __auto_type i = _mv_2474.data.class_node;
+                    __auto_type i = _mv_2475.data.class_node;
                     return (howl_canon_string_cmp(i.value, iri) == 0);
                 }
                 case howl_types_Node_individual_node:
                 {
-                    __auto_type _ = _mv_2474.data.individual_node;
+                    __auto_type _ = _mv_2475.data.individual_node;
                     return 0;
                 }
                 case howl_types_Node_fresh_node:
                 {
-                    __auto_type _ = _mv_2474.data.fresh_node;
+                    __auto_type _ = _mv_2475.data.fresh_node;
                     return 0;
                 }
             }
@@ -15152,12 +15206,12 @@ uint8_t howl_test_is_named_class(howl_owl2_RawConcept c, slop_string iri) {
 }
 
 uint8_t howl_test_is_some_person(howl_owl2_RawConcept c, slop_string role_iri, slop_string filler_iri) {
-    __auto_type _mv_2475 = c;
-    switch (_mv_2475.tag) {
+    __auto_type _mv_2476 = c;
+    switch (_mv_2476.tag) {
         case howl_owl2_RawConcept_rc_some:
         {
-            __auto_type r = _mv_2475.data.rc_some.f0;
-            __auto_type f = _mv_2475.data.rc_some.f1;
+            __auto_type r = _mv_2476.data.rc_some.f0;
+            __auto_type f = _mv_2476.data.rc_some.f1;
             return (({ __auto_type _mv = r; uint8_t _mr = {0}; int _mm = 0; switch (_mv.tag) { case howl_types_RoleId_named_role: { __auto_type i = _mv.data.named_role; _mr = (howl_canon_string_cmp(i.value, role_iri) == 0); _mm = 1; break; } case howl_types_RoleId_fresh_role: { _mr = 0; _mm = 1; break; } case howl_types_RoleId_inverse_role: { _mr = 0; _mm = 1; break; }  } if (!_mm) { SLOP_UNREACHABLE(); } _mr; }) && howl_test_is_named_class((*f), filler_iri));
         }
         default: {
@@ -15170,39 +15224,39 @@ uint8_t howl_test_test_decode_litmus_class_expression(slop_arena* arena) {
     {
         __auto_type person = SLOP_STR("http://example.org/t#Person");
         __auto_type has_child = SLOP_STR("http://example.org/t#hasChild");
-        __auto_type _mv_2476 = slop_rdf_ttl_parse_ttl_file(arena, SLOP_STR("corpus/fixtures/v0/litmus.ttl"));
-        if (!_mv_2476.is_ok) {
-            __auto_type _ = _mv_2476.data.err;
+        __auto_type _mv_2477 = slop_rdf_ttl_parse_ttl_file(arena, SLOP_STR("corpus/fixtures/v0/litmus.ttl"));
+        if (!_mv_2477.is_ok) {
+            __auto_type _ = _mv_2477.data.err;
             return 0;
-        } else if (_mv_2476.is_ok) {
-            __auto_type g = _mv_2476.data.ok;
-            __auto_type _mv_2477 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
-            if (!_mv_2477.is_ok) {
-                __auto_type _ = _mv_2477.data.err;
+        } else if (_mv_2477.is_ok) {
+            __auto_type g = _mv_2477.data.ok;
+            __auto_type _mv_2478 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
+            if (!_mv_2478.is_ok) {
+                __auto_type _ = _mv_2478.data.err;
                 return 0;
-            } else if (_mv_2477.is_ok) {
-                __auto_type s0 = _mv_2477.data.ok;
+            } else if (_mv_2478.is_ok) {
+                __auto_type s0 = _mv_2478.data.ok;
                 {
                     __auto_type ig = howl_decode_graph_to_indexed(arena, howl_test_stage0_triples(arena, s0));
                     __auto_type parent = rdf_make_iri(arena, SLOP_STR("http://example.org/t#Parent"));
                     __auto_type eq_pred = rdf_make_iri(arena, slop_rdf_vocab_OWL_EQUIVALENT_CLASS);
-                    __auto_type _mv_2478 = howl_decode_one_object(arena, ig, parent, eq_pred);
-                    if (!_mv_2478.is_ok) {
-                        __auto_type _ = _mv_2478.data.err;
+                    __auto_type _mv_2479 = howl_decode_one_object(arena, ig, parent, eq_pred);
+                    if (!_mv_2479.is_ok) {
+                        __auto_type _ = _mv_2479.data.err;
                         return 0;
-                    } else if (_mv_2478.is_ok) {
-                        __auto_type defn = _mv_2478.data.ok;
-                        __auto_type _mv_2479 = howl_decode_decode_concept(arena, ig, defn, howl_decode_CONCEPT_FUEL);
-                        if (!_mv_2479.is_ok) {
-                            __auto_type _ = _mv_2479.data.err;
+                    } else if (_mv_2479.is_ok) {
+                        __auto_type defn = _mv_2479.data.ok;
+                        __auto_type _mv_2480 = howl_decode_decode_concept(arena, ig, defn, howl_decode_CONCEPT_FUEL);
+                        if (!_mv_2480.is_ok) {
+                            __auto_type _ = _mv_2480.data.err;
                             return 0;
-                        } else if (_mv_2479.is_ok) {
-                            __auto_type c = _mv_2479.data.ok;
-                            __auto_type _mv_2480 = c;
-                            switch (_mv_2480.tag) {
+                        } else if (_mv_2480.is_ok) {
+                            __auto_type c = _mv_2480.data.ok;
+                            __auto_type _mv_2481 = c;
+                            switch (_mv_2481.tag) {
                                 case howl_owl2_RawConcept_rc_and:
                                 {
-                                    __auto_type cs = _mv_2480.data.rc_and;
+                                    __auto_type cs = _mv_2481.data.rc_and;
                                     {
                                         int64_t n = 0;
                                         uint8_t saw_person = 0;
@@ -15256,17 +15310,17 @@ uint8_t howl_test_test_decode_represents_out_of_profile_rather_than_failing(slop
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, c1, r, c2)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, c2, f, eb)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, c2, r, nil_t)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
-        __auto_type _mv_2481 = howl_decode_decode_concept(arena, howl_decode_graph_to_indexed(arena, ts), b1, howl_decode_CONCEPT_FUEL);
-        if (!_mv_2481.is_ok) {
-            __auto_type _ = _mv_2481.data.err;
+        __auto_type _mv_2482 = howl_decode_decode_concept(arena, howl_decode_graph_to_indexed(arena, ts), b1, howl_decode_CONCEPT_FUEL);
+        if (!_mv_2482.is_ok) {
+            __auto_type _ = _mv_2482.data.err;
             return 0;
-        } else if (_mv_2481.is_ok) {
-            __auto_type c = _mv_2481.data.ok;
-            __auto_type _mv_2482 = c;
-            switch (_mv_2482.tag) {
+        } else if (_mv_2482.is_ok) {
+            __auto_type c = _mv_2482.data.ok;
+            __auto_type _mv_2483 = c;
+            switch (_mv_2483.tag) {
                 case howl_owl2_RawConcept_rc_or:
                 {
-                    __auto_type cs = _mv_2482.data.rc_or;
+                    __auto_type cs = _mv_2483.data.rc_or;
                     return (((int64_t)(((int64_t)((cs).len)))) == 2);
                 }
                 default: {
@@ -15284,12 +15338,12 @@ uint8_t howl_test_test_decode_blank_node_cycle_is_bounded(slop_arena* arena) {
         __auto_type comp = rdf_make_iri(arena, SLOP_STR("http://www.w3.org/2002/07/owl#complementOf"));
         __auto_type ts = ((slop_list_slop_rdf_rdf_Triple){ .data = NULL, .len = 0, .cap = 0, .arena = arena });
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b1, comp, b1)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
-        __auto_type _mv_2483 = howl_decode_decode_concept(arena, howl_decode_graph_to_indexed(arena, ts), b1, howl_decode_CONCEPT_FUEL);
-        if (!_mv_2483.is_ok) {
-            __auto_type _ = _mv_2483.data.err;
+        __auto_type _mv_2484 = howl_decode_decode_concept(arena, howl_decode_graph_to_indexed(arena, ts), b1, howl_decode_CONCEPT_FUEL);
+        if (!_mv_2484.is_ok) {
+            __auto_type _ = _mv_2484.data.err;
             return 1;
-        } else if (_mv_2483.is_ok) {
-            __auto_type _ = _mv_2483.data.ok;
+        } else if (_mv_2484.is_ok) {
+            __auto_type _ = _mv_2484.data.ok;
             return 0;
         }
         SLOP_UNREACHABLE();
@@ -15314,12 +15368,12 @@ uint8_t howl_test_test_rdf_list_well_formed(slop_arena* arena) {
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b2, r, b3)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b3, f, ec)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b3, r, nil_t)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
-        __auto_type _mv_2484 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), b1);
-        if (!_mv_2484.is_ok) {
-            __auto_type _ = _mv_2484.data.err;
+        __auto_type _mv_2485 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), b1);
+        if (!_mv_2485.is_ok) {
+            __auto_type _ = _mv_2485.data.err;
             return 0;
-        } else if (_mv_2484.is_ok) {
-            __auto_type els = _mv_2484.data.ok;
+        } else if (_mv_2485.is_ok) {
+            __auto_type els = _mv_2485.data.ok;
             return (((((int64_t)(((int64_t)((els).len)))) == 3)) && (rdf_term_eq(howl_decode_term_at(els, 0), ea)) && (rdf_term_eq(howl_decode_term_at(els, 1), eb)) && (rdf_term_eq(howl_decode_term_at(els, 2), ec)));
         }
         SLOP_UNREACHABLE();
@@ -15342,27 +15396,27 @@ uint8_t howl_test_test_rdf_list_truncation_is_a_fault(slop_arena* arena) {
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b2, r, b3)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b3, f, ec)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b3, r, nil_t)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
-        __auto_type _mv_2485 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), b1);
-        if (_mv_2485.is_ok) {
-            __auto_type _ = _mv_2485.data.ok;
+        __auto_type _mv_2486 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), b1);
+        if (_mv_2486.is_ok) {
+            __auto_type _ = _mv_2486.data.ok;
             return 0;
-        } else if (!_mv_2485.is_ok) {
-            __auto_type e = _mv_2485.data.err;
-            __auto_type _mv_2486 = e;
-            switch (_mv_2486.tag) {
+        } else if (!_mv_2486.is_ok) {
+            __auto_type e = _mv_2486.data.err;
+            __auto_type _mv_2487 = e;
+            switch (_mv_2487.tag) {
                 case howl_decode_ListFault_list_truncated:
                 {
-                    __auto_type _ = _mv_2486.data.list_truncated;
+                    __auto_type _ = _mv_2487.data.list_truncated;
                     return 1;
                 }
                 case howl_decode_ListFault_list_branching:
                 {
-                    __auto_type _ = _mv_2486.data.list_branching;
+                    __auto_type _ = _mv_2487.data.list_branching;
                     return 0;
                 }
                 case howl_decode_ListFault_list_cyclic:
                 {
-                    __auto_type _ = _mv_2486.data.list_cyclic;
+                    __auto_type _ = _mv_2487.data.list_cyclic;
                     return 0;
                 }
             }
@@ -15385,27 +15439,27 @@ uint8_t howl_test_test_rdf_list_cycle_terminates(slop_arena* arena) {
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b1, r, b2)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b2, f, eb)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
         (void)(({ __auto_type _lst_p = &(ts); __auto_type _item = (rdf_make_triple(arena, b2, r, b1)); if (_lst_p->len >= _lst_p->cap) { _lst_p->data = (__typeof__(_lst_p->data))slop_list_grow_raw(_lst_p->arena, _lst_p->data, &_lst_p->cap, _lst_p->len, sizeof(*_lst_p->data)); } _lst_p->data[_lst_p->len++] = _item; (void)0; }));
-        __auto_type _mv_2487 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), b1);
-        if (_mv_2487.is_ok) {
-            __auto_type _ = _mv_2487.data.ok;
+        __auto_type _mv_2488 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), b1);
+        if (_mv_2488.is_ok) {
+            __auto_type _ = _mv_2488.data.ok;
             return 0;
-        } else if (!_mv_2487.is_ok) {
-            __auto_type e = _mv_2487.data.err;
-            __auto_type _mv_2488 = e;
-            switch (_mv_2488.tag) {
+        } else if (!_mv_2488.is_ok) {
+            __auto_type e = _mv_2488.data.err;
+            __auto_type _mv_2489 = e;
+            switch (_mv_2489.tag) {
                 case howl_decode_ListFault_list_cyclic:
                 {
-                    __auto_type _ = _mv_2488.data.list_cyclic;
+                    __auto_type _ = _mv_2489.data.list_cyclic;
                     return 1;
                 }
                 case howl_decode_ListFault_list_truncated:
                 {
-                    __auto_type _ = _mv_2488.data.list_truncated;
+                    __auto_type _ = _mv_2489.data.list_truncated;
                     return 0;
                 }
                 case howl_decode_ListFault_list_branching:
                 {
-                    __auto_type _ = _mv_2488.data.list_branching;
+                    __auto_type _ = _mv_2489.data.list_branching;
                     return 0;
                 }
             }
@@ -15449,27 +15503,27 @@ slop_list_slop_rdf_rdf_Triple howl_test_rest_forked(slop_arena* arena) {
 }
 
 uint8_t howl_test_list_branches(slop_arena* arena, slop_list_slop_rdf_rdf_Triple ts, slop_rdf_rdf_Term head) {
-    __auto_type _mv_2489 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), head);
-    if (_mv_2489.is_ok) {
-        __auto_type _ = _mv_2489.data.ok;
+    __auto_type _mv_2490 = howl_decode_rdf_list_checked(arena, howl_decode_graph_to_indexed(arena, ts), head);
+    if (_mv_2490.is_ok) {
+        __auto_type _ = _mv_2490.data.ok;
         return 0;
-    } else if (!_mv_2489.is_ok) {
-        __auto_type e = _mv_2489.data.err;
-        __auto_type _mv_2490 = e;
-        switch (_mv_2490.tag) {
+    } else if (!_mv_2490.is_ok) {
+        __auto_type e = _mv_2490.data.err;
+        __auto_type _mv_2491 = e;
+        switch (_mv_2491.tag) {
             case howl_decode_ListFault_list_branching:
             {
-                __auto_type _ = _mv_2490.data.list_branching;
+                __auto_type _ = _mv_2491.data.list_branching;
                 return 1;
             }
             case howl_decode_ListFault_list_truncated:
             {
-                __auto_type _ = _mv_2490.data.list_truncated;
+                __auto_type _ = _mv_2491.data.list_truncated;
                 return 0;
             }
             case howl_decode_ListFault_list_cyclic:
             {
-                __auto_type _ = _mv_2490.data.list_cyclic;
+                __auto_type _ = _mv_2491.data.list_cyclic;
                 return 0;
             }
         }
@@ -15483,18 +15537,18 @@ slop_string howl_test_decode_prefix(void) {
 }
 
 slop_string howl_test_decoded_text(slop_arena* arena, slop_string ttl) {
-    __auto_type _mv_2491 = slop_rdf_ttl_parse_ttl_string(arena, ttl);
-    if (!_mv_2491.is_ok) {
-        __auto_type _ = _mv_2491.data.err;
+    __auto_type _mv_2492 = slop_rdf_ttl_parse_ttl_string(arena, ttl);
+    if (!_mv_2492.is_ok) {
+        __auto_type _ = _mv_2492.data.err;
         return SLOP_STR("<did not parse>");
-    } else if (_mv_2491.is_ok) {
-        __auto_type g = _mv_2491.data.ok;
-        __auto_type _mv_2492 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
-        if (!_mv_2492.is_ok) {
-            __auto_type _ = _mv_2492.data.err;
+    } else if (_mv_2492.is_ok) {
+        __auto_type g = _mv_2492.data.ok;
+        __auto_type _mv_2493 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
+        if (!_mv_2493.is_ok) {
+            __auto_type _ = _mv_2493.data.err;
             return SLOP_STR("<stage 0 faulted>");
-        } else if (_mv_2492.is_ok) {
-            __auto_type s0 = _mv_2492.data.ok;
+        } else if (_mv_2493.is_ok) {
+            __auto_type s0 = _mv_2493.data.ok;
             {
                 __auto_type out = SLOP_STR("");
                 {
@@ -15520,8 +15574,8 @@ uint8_t howl_test_decodes_exactly(slop_arena* arena, slop_string label, slop_str
         if (string_eq(got, want)) {
             return 1;
         } else {
-            (void)(({ slop_string _ps_2493 = (string_concat(arena, string_concat(arena, SLOP_STR("  [decode row] "), label), SLOP_STR(": decoded"))); printf("%.*s\n", (int)_ps_2493.len, _ps_2493.data); }));
-            (void)(({ slop_string _ps_2494 = (got); printf("%.*s\n", (int)_ps_2494.len, _ps_2494.data); }));
+            (void)(({ slop_string _ps_2494 = (string_concat(arena, string_concat(arena, SLOP_STR("  [decode row] "), label), SLOP_STR(": decoded"))); printf("%.*s\n", (int)_ps_2494.len, _ps_2494.data); }));
+            (void)(({ slop_string _ps_2495 = (got); printf("%.*s\n", (int)_ps_2495.len, _ps_2495.data); }));
             return 0;
         }
     }
@@ -15533,7 +15587,7 @@ uint8_t howl_test_test_decode_rows(slop_arena* arena) {
 
 uint8_t howl_test_test_sort_is_stable(slop_arena* arena) {
     {
-        __auto_type idx = howl_canon_sort_range(arena, 9, (slop_closure_t){(void*)howl_test__lambda_2495, NULL});
+        __auto_type idx = howl_canon_sort_range(arena, 9, (slop_closure_t){(void*)howl_test__lambda_2496, NULL});
         __auto_type expect = ((slop_list_int){ .data = NULL, .len = 0, .cap = 0, .arena = arena });
         uint8_t ok = 1;
         int64_t i = 0;
@@ -15616,10 +15670,10 @@ uint8_t howl_test_test_sort_is_a_permutation(slop_arena* arena) {
 void howl_test_print_test_result(slop_string name, uint8_t passed) {
     if (passed) {
         printf("%s", "[PASS] ");
-        (void)(({ slop_string _ps_2496 = (name); printf("%.*s\n", (int)_ps_2496.len, _ps_2496.data); }));
+        (void)(({ slop_string _ps_2497 = (name); printf("%.*s\n", (int)_ps_2497.len, _ps_2497.data); }));
     } else {
         printf("%s", "[FAIL] ");
-        (void)(({ slop_string _ps_2497 = (name); printf("%.*s\n", (int)_ps_2497.len, _ps_2497.data); }));
+        (void)(({ slop_string _ps_2498 = (name); printf("%.*s\n", (int)_ps_2498.len, _ps_2498.data); }));
     }
 }
 
@@ -15651,7 +15705,7 @@ int64_t howl_test_print_lines(slop_list_string ls) {
         __auto_type _coll = ls;
         for (size_t _i = 0; _i < _coll.len; _i++) {
             __auto_type l = _coll.data[_i];
-            (void)(({ slop_string _ps_2498 = (l); printf("%.*s\n", (int)_ps_2498.len, _ps_2498.data); }));
+            (void)(({ slop_string _ps_2499 = (l); printf("%.*s\n", (int)_ps_2499.len, _ps_2499.data); }));
         }
     }
     return 0;
@@ -15659,23 +15713,23 @@ int64_t howl_test_print_lines(slop_list_string ls) {
 
 int64_t howl_test_dump_refused(slop_string m) {
     printf("%s", "refused: ");
-    (void)(({ slop_string _ps_2499 = (m); printf("%.*s\n", (int)_ps_2499.len, _ps_2499.data); }));
+    (void)(({ slop_string _ps_2500 = (m); printf("%.*s\n", (int)_ps_2500.len, _ps_2500.data); }));
     return 2;
 }
 
 int64_t howl_test_dump_s1(slop_arena* arena, howl_gate_GateResult gr, slop_result_howl_sriqnormal_S0_string r, int64_t bound) {
-    __auto_type _mv_2500 = r;
-    if (!_mv_2500.is_ok) {
-        __auto_type m = _mv_2500.data.err;
+    __auto_type _mv_2501 = r;
+    if (!_mv_2501.is_ok) {
+        __auto_type m = _mv_2501.data.err;
         return howl_test_dump_refused(m);
-    } else if (_mv_2500.is_ok) {
-        __auto_type s0 = _mv_2500.data.ok;
-        __auto_type _mv_2501 = howl_sriqelim_sriq_s1(arena, s0, bound);
-        if (!_mv_2501.is_ok) {
-            __auto_type m = _mv_2501.data.err;
+    } else if (_mv_2501.is_ok) {
+        __auto_type s0 = _mv_2501.data.ok;
+        __auto_type _mv_2502 = howl_sriqelim_sriq_s1(arena, s0, bound);
+        if (!_mv_2502.is_ok) {
+            __auto_type m = _mv_2502.data.err;
             return howl_test_dump_refused(m);
-        } else if (_mv_2501.is_ok) {
-            __auto_type s1 = _mv_2501.data.ok;
+        } else if (_mv_2502.is_ok) {
+            __auto_type s1 = _mv_2502.data.ok;
             return howl_test_print_lines(howl_sroiqfss_fss_axioms(arena, howl_test_dump_classes(arena, gr.signature), s1.axioms));
         }
         SLOP_UNREACHABLE();
@@ -15684,25 +15738,25 @@ int64_t howl_test_dump_s1(slop_arena* arena, howl_gate_GateResult gr, slop_resul
 }
 
 int64_t howl_test_dump_s1_invariants(slop_arena* arena, howl_gate_GateResult gr, int64_t bound) {
-    __auto_type _mv_2502 = howl_sriqnormal_sriq_s0(arena, gr.accepted);
-    if (!_mv_2502.is_ok) {
-        __auto_type m = _mv_2502.data.err;
+    __auto_type _mv_2503 = howl_sriqnormal_sriq_s0(arena, gr.accepted);
+    if (!_mv_2503.is_ok) {
+        __auto_type m = _mv_2503.data.err;
         return howl_test_dump_refused(m);
-    } else if (_mv_2502.is_ok) {
-        __auto_type s0 = _mv_2502.data.ok;
-        __auto_type _mv_2503 = howl_sriqelim_sriq_s1(arena, s0, bound);
-        if (!_mv_2503.is_ok) {
-            __auto_type m = _mv_2503.data.err;
+    } else if (_mv_2503.is_ok) {
+        __auto_type s0 = _mv_2503.data.ok;
+        __auto_type _mv_2504 = howl_sriqelim_sriq_s1(arena, s0, bound);
+        if (!_mv_2504.is_ok) {
+            __auto_type m = _mv_2504.data.err;
             return howl_test_dump_refused(m);
-        } else if (_mv_2503.is_ok) {
-            __auto_type s1 = _mv_2503.data.ok;
+        } else if (_mv_2504.is_ok) {
+            __auto_type s1 = _mv_2504.data.ok;
             {
                 __auto_type bad = howl_sriqelim_sriq_s1_invariants(arena, s0.rbox, s0.axioms, s1);
                 {
                     __auto_type _coll = bad;
                     for (size_t _i = 0; _i < _coll.len; _i++) {
                         __auto_type b = _coll.data[_i];
-                        ({ slop_string _ps_2504 = (b); printf("%.*s\n", (int)_ps_2504.len, _ps_2504.data); });
+                        ({ slop_string _ps_2505 = (b); printf("%.*s\n", (int)_ps_2505.len, _ps_2505.data); });
                     }
                 }
                 if (((int64_t)((bad).len)) == 0) {
@@ -15719,18 +15773,18 @@ int64_t howl_test_dump_s1_invariants(slop_arena* arena, howl_gate_GateResult gr,
 }
 
 uint8_t howl_test_s1_guarded(slop_arena* arena, howl_gate_GateResult gr, int64_t bound) {
-    __auto_type _mv_2505 = howl_sriqnormal_sriq_s0(arena, gr.accepted);
-    if (!_mv_2505.is_ok) {
-        __auto_type _ = _mv_2505.data.err;
+    __auto_type _mv_2506 = howl_sriqnormal_sriq_s0(arena, gr.accepted);
+    if (!_mv_2506.is_ok) {
+        __auto_type _ = _mv_2506.data.err;
         return 0;
-    } else if (_mv_2505.is_ok) {
-        __auto_type s0 = _mv_2505.data.ok;
-        __auto_type _mv_2506 = howl_sriqelim_sriq_s1(arena, s0, bound);
-        if (!_mv_2506.is_ok) {
-            __auto_type _ = _mv_2506.data.err;
+    } else if (_mv_2506.is_ok) {
+        __auto_type s0 = _mv_2506.data.ok;
+        __auto_type _mv_2507 = howl_sriqelim_sriq_s1(arena, s0, bound);
+        if (!_mv_2507.is_ok) {
+            __auto_type _ = _mv_2507.data.err;
             return 0;
-        } else if (_mv_2506.is_ok) {
-            __auto_type s1 = _mv_2506.data.ok;
+        } else if (_mv_2507.is_ok) {
+            __auto_type s1 = _mv_2507.data.ok;
             return (((int64_t)((s1.omitted).len)) > 0);
         }
         SLOP_UNREACHABLE();
@@ -15790,16 +15844,16 @@ int64_t howl_test_clauses_report(slop_arena* arena, howl_sriqclauses_SriqClauses
             for (size_t _i = 0; _i < _coll.len; _i++) {
                 __auto_type b = _coll.data[_i];
                 printf("%s", "FAILED ");
-                (void)(({ slop_string _ps_2507 = (b); printf("%.*s\n", (int)_ps_2507.len, _ps_2507.data); }));
+                (void)(({ slop_string _ps_2508 = (b); printf("%.*s\n", (int)_ps_2508.len, _ps_2508.data); }));
             }
         }
         if (shape > 0) {
             printf("%s", "FAILED not canonical DL-clauses: ");
-            (void)(({ slop_string _ps_2508 = (int_to_string(arena, shape)); printf("%.*s\n", (int)_ps_2508.len, _ps_2508.data); }));
+            (void)(({ slop_string _ps_2509 = (int_to_string(arena, shape)); printf("%.*s\n", (int)_ps_2509.len, _ps_2509.data); }));
         }
         if ((((int64_t)((bad).len)) == 0) && (shape == 0)) {
             printf("%s", "ok ");
-            (void)(({ slop_string _ps_2509 = (int_to_string(arena, ((int64_t)(((int64_t)((sc.clauses).len)))))); printf("%.*s\n", (int)_ps_2509.len, _ps_2509.data); }));
+            (void)(({ slop_string _ps_2510 = (int_to_string(arena, ((int64_t)(((int64_t)((sc.clauses).len)))))); printf("%.*s\n", (int)_ps_2510.len, _ps_2510.data); }));
             return 0;
         } else {
             return 1;
@@ -15808,20 +15862,20 @@ int64_t howl_test_clauses_report(slop_arena* arena, howl_sriqclauses_SriqClauses
 }
 
 int64_t howl_test_clauses_check(slop_arena* arena, slop_result_howl_sriqnames_SriqNormal_string r) {
-    __auto_type _mv_2510 = r;
-    if (!_mv_2510.is_ok) {
-        __auto_type m = _mv_2510.data.err;
+    __auto_type _mv_2511 = r;
+    if (!_mv_2511.is_ok) {
+        __auto_type m = _mv_2511.data.err;
         return howl_test_dump_refused(m);
-    } else if (_mv_2510.is_ok) {
-        __auto_type n = _mv_2510.data.ok;
-        __auto_type _mv_2511 = howl_sriqclauses_sriq_clauses(arena, n);
-        if (!_mv_2511.is_ok) {
-            __auto_type m = _mv_2511.data.err;
+    } else if (_mv_2511.is_ok) {
+        __auto_type n = _mv_2511.data.ok;
+        __auto_type _mv_2512 = howl_sriqclauses_sriq_clauses(arena, n);
+        if (!_mv_2512.is_ok) {
+            __auto_type m = _mv_2512.data.err;
             printf("%s", "FAILED ");
-            ({ slop_string _ps_2512 = (m); printf("%.*s\n", (int)_ps_2512.len, _ps_2512.data); });
+            ({ slop_string _ps_2513 = (m); printf("%.*s\n", (int)_ps_2513.len, _ps_2513.data); });
             return 1;
-        } else if (_mv_2511.is_ok) {
-            __auto_type sc = _mv_2511.data.ok;
+        } else if (_mv_2512.is_ok) {
+            __auto_type sc = _mv_2512.data.ok;
             return howl_test_clauses_report(arena, sc);
         }
         SLOP_UNREACHABLE();
@@ -15834,9 +15888,9 @@ int64_t howl_test_dump_stage(slop_arena* arena, slop_string stage, howl_gate_Gat
         return howl_test_dump_refused(SLOP_STR("reserved: the input names something under urn:howl:, which the dump uses for HOWL's own names"));
     } else if (string_eq(stage, SLOP_STR("info"))) {
         printf("%s", "omitted ");
-        (void)(({ slop_string _ps_2513 = (int_to_string(arena, ((int64_t)(((int64_t)((gr.omissions).len)))))); printf("%.*s\n", (int)_ps_2513.len, _ps_2513.data); }));
+        (void)(({ slop_string _ps_2514 = (int_to_string(arena, ((int64_t)(((int64_t)((gr.omissions).len)))))); printf("%.*s\n", (int)_ps_2514.len, _ps_2514.data); }));
         printf("%s", "accepted ");
-        (void)(({ slop_string _ps_2514 = (int_to_string(arena, ((int64_t)(((int64_t)((gr.accepted).len)))))); printf("%.*s\n", (int)_ps_2514.len, _ps_2514.data); }));
+        (void)(({ slop_string _ps_2515 = (int_to_string(arena, ((int64_t)(((int64_t)((gr.accepted).len)))))); printf("%.*s\n", (int)_ps_2515.len, _ps_2515.data); }));
         if (howl_test_s1_guarded(arena, gr, bound)) {
             printf("%s\n", "s1-guarded yes");
         }
@@ -15845,17 +15899,17 @@ int64_t howl_test_dump_stage(slop_arena* arena, slop_string stage, howl_gate_Gat
             for (size_t _i = 0; _i < _coll.len; _i++) {
                 __auto_type c = _coll.data[_i];
                 printf("%s", "class ");
-                (void)(({ slop_string _ps_2515 = (c.value); printf("%.*s\n", (int)_ps_2515.len, _ps_2515.data); }));
+                (void)(({ slop_string _ps_2516 = (c.value); printf("%.*s\n", (int)_ps_2516.len, _ps_2516.data); }));
             }
         }
         return 0;
     } else if (string_eq(stage, SLOP_STR("s0"))) {
-        __auto_type _mv_2516 = howl_sriqnormal_sriq_s0(arena, gr.accepted);
-        if (!_mv_2516.is_ok) {
-            __auto_type m = _mv_2516.data.err;
+        __auto_type _mv_2517 = howl_sriqnormal_sriq_s0(arena, gr.accepted);
+        if (!_mv_2517.is_ok) {
+            __auto_type m = _mv_2517.data.err;
             return howl_test_dump_refused(m);
-        } else if (_mv_2516.is_ok) {
-            __auto_type s0 = _mv_2516.data.ok;
+        } else if (_mv_2517.is_ok) {
+            __auto_type s0 = _mv_2517.data.ok;
             return howl_test_print_lines(howl_sroiqfss_fss_axioms(arena, howl_test_dump_classes(arena, gr.signature), s0.axioms));
         }
         SLOP_UNREACHABLE();
@@ -15864,12 +15918,12 @@ int64_t howl_test_dump_stage(slop_arena* arena, slop_string stage, howl_gate_Gat
     } else if (string_eq(stage, SLOP_STR("s1-invariants"))) {
         return howl_test_dump_s1_invariants(arena, gr, bound);
     } else if (string_eq(stage, SLOP_STR("s2"))) {
-        __auto_type _mv_2517 = howl_sriqnames_sriq_normalize_bounded(arena, gr.accepted, gr.signature, bound);
-        if (!_mv_2517.is_ok) {
-            __auto_type m = _mv_2517.data.err;
+        __auto_type _mv_2518 = howl_sriqnames_sriq_normalize_bounded(arena, gr.accepted, gr.signature, bound);
+        if (!_mv_2518.is_ok) {
+            __auto_type m = _mv_2518.data.err;
             return howl_test_dump_refused(m);
-        } else if (_mv_2517.is_ok) {
-            __auto_type n = _mv_2517.data.ok;
+        } else if (_mv_2518.is_ok) {
+            __auto_type n = _mv_2518.data.ok;
             return howl_test_print_lines(howl_sroiqfss_fss_normal(arena, n));
         }
         SLOP_UNREACHABLE();
@@ -15883,11 +15937,11 @@ int64_t howl_test_dump_stage(slop_arena* arena, slop_string stage, howl_gate_Gat
 }
 
 int64_t howl_test_sriq_dump(slop_arena* arena, slop_string stage, slop_string path, int64_t bound) {
-    __auto_type _mv_2518 = howl_test_gate_fixture_in(arena, path, howl_types_Profile_profile_sriq);
-    if (!_mv_2518.has_value) {
+    __auto_type _mv_2519 = howl_test_gate_fixture_in(arena, path, howl_types_Profile_profile_sriq);
+    if (!_mv_2519.has_value) {
         return howl_test_dump_refused(SLOP_STR("the file did not parse or gate"));
-    } else if (_mv_2518.has_value) {
-        __auto_type gr = _mv_2518.value;
+    } else if (_mv_2519.has_value) {
+        __auto_type gr = _mv_2519.value;
         return howl_test_dump_stage(arena, stage, gr, bound);
     }
     SLOP_UNREACHABLE();
@@ -15898,7 +15952,7 @@ int64_t howl_test_bound_arg(slop_string s) {
         uint8_t ok = ((string_len(s) > 0) && (string_len(s) <= 9));
         int64_t i = 0;
         while (ok && (i < string_len(s))) {
-            if (!(std_strlib_is_digit(std_strlib_char_at(s, SLOP_RANGE(int64_t, i, 1, 0, 0, 0, "(Int 0 ..) at test.slop:13018:47"))))) {
+            if (!(std_strlib_is_digit(std_strlib_char_at(s, SLOP_RANGE(int64_t, i, 1, 0, 0, 0, "(Int 0 ..) at test.slop:13055:47"))))) {
                 ok = 0;
             }
             i = (i + 1);
@@ -15906,12 +15960,12 @@ int64_t howl_test_bound_arg(slop_string s) {
         if (!(ok)) {
             return -1;
         } else {
-            __auto_type _mv_2519 = std_strlib_parse_int(s);
-            if (_mv_2519.is_ok) {
-                __auto_type n = _mv_2519.data.ok;
+            __auto_type _mv_2520 = std_strlib_parse_int(s);
+            if (_mv_2520.is_ok) {
+                __auto_type n = _mv_2520.data.ok;
                 return ((int64_t)(n));
-            } else if (!_mv_2519.is_ok) {
-                __auto_type _ = _mv_2519.data.err;
+            } else if (!_mv_2520.is_ok) {
+                __auto_type _ = _mv_2520.data.err;
                 return -1;
             }
             SLOP_UNREACHABLE();
@@ -15920,8 +15974,8 @@ int64_t howl_test_bound_arg(slop_string s) {
 }
 
 int64_t howl_test_dump_tagged(slop_string tag, slop_string text) {
-    (void)(({ slop_string _ps_2520 = (tag); printf("%.*s", (int)_ps_2520.len, _ps_2520.data); }));
-    (void)(({ slop_string _ps_2521 = (text); printf("%.*s\n", (int)_ps_2521.len, _ps_2521.data); }));
+    (void)(({ slop_string _ps_2521 = (tag); printf("%.*s", (int)_ps_2521.len, _ps_2521.data); }));
+    (void)(({ slop_string _ps_2522 = (text); printf("%.*s\n", (int)_ps_2522.len, _ps_2522.data); }));
     return 0;
 }
 
@@ -15937,23 +15991,23 @@ int64_t howl_test_dump_axiom_list(slop_arena* arena, slop_string tag, slop_list_
 }
 
 int64_t howl_test_dump_axiom_ref(slop_string tag, howl_types_AxiomRef r) {
-    __auto_type _mv_2522 = r.source;
-    if (_mv_2522.has_value) {
-        __auto_type i = _mv_2522.value;
+    __auto_type _mv_2523 = r.source;
+    if (_mv_2523.has_value) {
+        __auto_type i = _mv_2523.value;
         howl_test_dump_tagged(tag, r.text);
         return howl_test_dump_tagged(SLOP_STR("  from "), i.value);
-    } else if (!_mv_2522.has_value) {
+    } else if (!_mv_2523.has_value) {
         return howl_test_dump_tagged(tag, r.text);
     }
     SLOP_UNREACHABLE();
 }
 
 int64_t howl_test_dump_cited(slop_string tag, howl_types_Omission o) {
-    __auto_type _mv_2523 = o;
-    switch (_mv_2523.tag) {
+    __auto_type _mv_2524 = o;
+    switch (_mv_2524.tag) {
         case howl_types_Omission_missing_declaration:
         {
-            __auto_type md = _mv_2523.data.missing_declaration;
+            __auto_type md = _mv_2524.data.missing_declaration;
             {
                 __auto_type _coll = md.referring;
                 for (size_t _i = 0; _i < _coll.len; _i++) {
@@ -15985,17 +16039,17 @@ int64_t howl_test_dump_omission_list(slop_arena* arena, slop_string tag, slop_li
 }
 
 int64_t howl_test_dump_fault(slop_arena* arena, howl_types_Fault f) {
-    __auto_type _mv_2524 = f;
-    switch (_mv_2524.tag) {
+    __auto_type _mv_2525 = f;
+    switch (_mv_2525.tag) {
         case howl_types_Fault_input_error:
         {
-            __auto_type m = _mv_2524.data.input_error;
+            __auto_type m = _mv_2525.data.input_error;
             howl_test_dump_tagged(SLOP_STR("fault input-error "), m);
             return 1;
         }
         case howl_types_Fault_refused:
         {
-            __auto_type os = _mv_2524.data.refused;
+            __auto_type os = _mv_2525.data.refused;
             howl_test_dump_omission_list(arena, SLOP_STR("fault refused "), os);
             return 1;
         }
@@ -16006,7 +16060,7 @@ int64_t howl_test_dump_fault(slop_arena* arena, howl_types_Fault f) {
         }
         case howl_types_Fault_unavailable:
         {
-            __auto_type _ = _mv_2524.data.unavailable;
+            __auto_type _ = _mv_2525.data.unavailable;
             printf("%s\n", "fault unavailable");
             return 1;
         }
@@ -16062,11 +16116,11 @@ int64_t howl_test_dump_signature(slop_arena* arena, howl_owl2_Signature sig) {
 
 int64_t howl_test_dump_triple(slop_arena* arena, howl_termstore_IdTriple t) {
     printf("%s", "triple ");
-    (void)(({ slop_string _ps_2525 = (int_to_string(arena, t.s)); printf("%.*s", (int)_ps_2525.len, _ps_2525.data); }));
+    (void)(({ slop_string _ps_2526 = (int_to_string(arena, t.s)); printf("%.*s", (int)_ps_2526.len, _ps_2526.data); }));
     printf("%s", " ");
-    (void)(({ slop_string _ps_2526 = (int_to_string(arena, t.p)); printf("%.*s", (int)_ps_2526.len, _ps_2526.data); }));
+    (void)(({ slop_string _ps_2527 = (int_to_string(arena, t.p)); printf("%.*s", (int)_ps_2527.len, _ps_2527.data); }));
     printf("%s", " ");
-    (void)(({ slop_string _ps_2527 = (int_to_string(arena, t.o)); printf("%.*s\n", (int)_ps_2527.len, _ps_2527.data); }));
+    (void)(({ slop_string _ps_2528 = (int_to_string(arena, t.o)); printf("%.*s\n", (int)_ps_2528.len, _ps_2528.data); }));
     return 0;
 }
 
@@ -16089,8 +16143,8 @@ int64_t howl_test_dump_stage0(slop_arena* arena, howl_decode_Stage0 s0) {
 }
 
 int64_t howl_test_dump_regularity(slop_arena* arena, slop_list_howl_owl2_RawAxiom axs) {
-    __auto_type _mv_2528 = howl_gate_check_regularity(arena, howl_gate_expand_sugar(arena, axs));
-    switch (_mv_2528.tag) {
+    __auto_type _mv_2529 = howl_gate_check_regularity(arena, howl_gate_expand_sugar(arena, axs));
+    switch (_mv_2529.tag) {
         case howl_gate_RboxVerdict_rbox_regular:
         {
             printf("%s\n", "regularity regular");
@@ -16098,7 +16152,7 @@ int64_t howl_test_dump_regularity(slop_arena* arena, slop_list_howl_owl2_RawAxio
         }
         case howl_gate_RboxVerdict_rbox_irregular:
         {
-            __auto_type m = _mv_2528.data.rbox_irregular;
+            __auto_type m = _mv_2529.data.rbox_irregular;
             return howl_test_dump_tagged(SLOP_STR("regularity irregular "), m);
         }
     }
@@ -16128,26 +16182,26 @@ int64_t howl_test_dump_decoded(slop_arena* arena, howl_decode_Stage0 s0, howl_de
 }
 
 int64_t howl_test_front_dump(slop_arena* arena, slop_string path) {
-    __auto_type _mv_2529 = slop_rdf_ttl_parse_ttl_file(arena, path);
-    if (!_mv_2529.is_ok) {
-        __auto_type _ = _mv_2529.data.err;
+    __auto_type _mv_2530 = slop_rdf_ttl_parse_ttl_file(arena, path);
+    if (!_mv_2530.is_ok) {
+        __auto_type _ = _mv_2530.data.err;
         printf("%s\n", "parse error");
         return 1;
-    } else if (_mv_2529.is_ok) {
-        __auto_type g = _mv_2529.data.ok;
-        __auto_type _mv_2530 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
-        if (!_mv_2530.is_ok) {
-            __auto_type f = _mv_2530.data.err;
+    } else if (_mv_2530.is_ok) {
+        __auto_type g = _mv_2530.data.ok;
+        __auto_type _mv_2531 = howl_decode_stage0_header(arena, g.triples, ((slop_list_slop_rdf_rdf_IRI){ .data = NULL, .len = 0, .cap = 0, .arena = arena }));
+        if (!_mv_2531.is_ok) {
+            __auto_type f = _mv_2531.data.err;
             return howl_test_dump_fault(arena, f);
-        } else if (_mv_2530.is_ok) {
-            __auto_type s0 = _mv_2530.data.ok;
+        } else if (_mv_2531.is_ok) {
+            __auto_type s0 = _mv_2531.data.ok;
             howl_test_dump_stage0(arena, s0);
-            __auto_type _mv_2531 = howl_decode_decode_axioms(arena, s0.dict, s0.triples);
-            if (!_mv_2531.is_ok) {
-                __auto_type f = _mv_2531.data.err;
+            __auto_type _mv_2532 = howl_decode_decode_axioms(arena, s0.dict, s0.triples);
+            if (!_mv_2532.is_ok) {
+                __auto_type f = _mv_2532.data.err;
                 return howl_test_dump_fault(arena, f);
-            } else if (_mv_2531.is_ok) {
-                __auto_type s1 = _mv_2531.data.ok;
+            } else if (_mv_2532.is_ok) {
+                __auto_type s1 = _mv_2532.data.ok;
                 return howl_test_dump_decoded(arena, s0, s1);
             }
             SLOP_UNREACHABLE();
@@ -16166,14 +16220,14 @@ slop_string howl_test_yes_no(uint8_t b) {
 }
 
 int64_t howl_test_dump_num(slop_arena* arena, slop_string tag, int64_t n) {
-    (void)(({ slop_string _ps_2532 = (tag); printf("%.*s", (int)_ps_2532.len, _ps_2532.data); }));
-    (void)(({ slop_string _ps_2533 = (int_to_string(arena, n)); printf("%.*s", (int)_ps_2533.len, _ps_2533.data); }));
+    (void)(({ slop_string _ps_2533 = (tag); printf("%.*s", (int)_ps_2533.len, _ps_2533.data); }));
+    (void)(({ slop_string _ps_2534 = (int_to_string(arena, n)); printf("%.*s", (int)_ps_2534.len, _ps_2534.data); }));
     return 0;
 }
 
 int64_t howl_test_dump_flag(slop_string tag, uint8_t b) {
-    (void)(({ slop_string _ps_2534 = (tag); printf("%.*s", (int)_ps_2534.len, _ps_2534.data); }));
-    (void)(({ slop_string _ps_2535 = (howl_test_yes_no(b)); printf("%.*s", (int)_ps_2535.len, _ps_2535.data); }));
+    (void)(({ slop_string _ps_2535 = (tag); printf("%.*s", (int)_ps_2535.len, _ps_2535.data); }));
+    (void)(({ slop_string _ps_2536 = (howl_test_yes_no(b)); printf("%.*s", (int)_ps_2536.len, _ps_2536.data); }));
     return 0;
 }
 
@@ -16187,7 +16241,7 @@ int64_t howl_test_dump_cfact(slop_arena* arena, howl_kscids_CFact c) {
 }
 
 int64_t howl_test_dump_ksc_run(slop_arena* arena, slop_string tag, howl_kscsat_RunResult r) {
-    (void)(({ slop_string _ps_2536 = (tag); printf("%.*s", (int)_ps_2536.len, _ps_2536.data); }));
+    (void)(({ slop_string _ps_2537 = (tag); printf("%.*s", (int)_ps_2537.len, _ps_2537.data); }));
     howl_test_dump_num(arena, SLOP_STR(" rounds "), r.rounds);
     howl_test_dump_num(arena, SLOP_STR(" facts "), r.facts);
     howl_test_dump_flag(SLOP_STR(" unsat "), r.unsat);
@@ -16253,7 +16307,7 @@ int64_t howl_test_dump_ksc_phases(slop_arena* arena, howl_kscpremise_KscIndex id
 
 int64_t howl_test_dump_answer(slop_arena* arena, howl_types_ClassAnswer a) {
     printf("%s", "  answer ");
-    (void)(({ slop_string _ps_2537 = (howl_test_kname_label(arena, a.cls)); printf("%.*s", (int)_ps_2537.len, _ps_2537.data); }));
+    (void)(({ slop_string _ps_2538 = (howl_test_kname_label(arena, a.cls)); printf("%.*s", (int)_ps_2538.len, _ps_2538.data); }));
     howl_test_dump_flag(SLOP_STR(" shared "), a.shared);
     howl_test_dump_flag(SLOP_STR(" unsat "), a.unsat);
     howl_test_dump_flag(SLOP_STR(" complete "), a.complete);
@@ -16265,7 +16319,7 @@ int64_t howl_test_dump_answer(slop_arena* arena, howl_types_ClassAnswer a) {
         for (size_t _i = 0; _i < _coll.len; _i++) {
             __auto_type s = _coll.data[_i];
             printf("%s", "    sub ");
-            (void)(({ slop_string _ps_2538 = (howl_test_kname_label(arena, s)); printf("%.*s\n", (int)_ps_2538.len, _ps_2538.data); }));
+            (void)(({ slop_string _ps_2539 = (howl_test_kname_label(arena, s)); printf("%.*s\n", (int)_ps_2539.len, _ps_2539.data); }));
         }
     }
     return 0;
@@ -16279,8 +16333,8 @@ int64_t howl_test_dump_ksc_result(slop_arena* arena, howl_types_KscResult r) {
     howl_test_dump_num(arena, SLOP_STR(" w "), r.w_rounds);
     howl_test_dump_num(arena, SLOP_STR("/"), r.w_facts);
     howl_test_dump_num(arena, SLOP_STR(" unsafe "), r.unsafe_count);
-    __auto_type _mv_2539 = r.termination;
-    switch (_mv_2539.tag) {
+    __auto_type _mv_2540 = r.termination;
+    switch (_mv_2540.tag) {
         case howl_types_Termination_fixpoint:
         {
             printf("%s\n", " fixpoint");
@@ -16288,7 +16342,7 @@ int64_t howl_test_dump_ksc_result(slop_arena* arena, howl_types_KscResult r) {
         }
         case howl_types_Termination_resource_limit:
         {
-            __auto_type n = _mv_2539.data.resource_limit;
+            __auto_type n = _mv_2540.data.resource_limit;
             howl_test_dump_num(arena, SLOP_STR(" resource-limit "), n);
             printf("%s\n", "");
             break;
@@ -16307,17 +16361,17 @@ int64_t howl_test_dump_ksc_result(slop_arena* arena, howl_types_KscResult r) {
 int64_t howl_test_dump_ksc_classify(slop_arena* arena, howl_test_KscFixture fx, int64_t w, int64_t cap) {
     {
         __auto_type cfg = howl_types_default_config();
-        cfg.worker_count = ((uint8_t)(SLOP_RANGE(uint8_t, w, 1, 1, 1, 64, "(Int 1 .. 64) at test.slop:13285:52")));
-        cfg.max_iterations = ((uint16_t)(SLOP_RANGE(uint16_t, cap, 1, 1, 0, 10000, "(Int 0 .. 10000) at test.slop:13286:57")));
+        cfg.worker_count = ((uint8_t)(SLOP_RANGE(uint8_t, w, 1, 1, 1, 64, "(Int 1 .. 64) at test.slop:13322:52")));
+        cfg.max_iterations = ((uint16_t)(SLOP_RANGE(uint16_t, cap, 1, 1, 0, 10000, "(Int 0 .. 10000) at test.slop:13323:57")));
         howl_test_dump_num(arena, SLOP_STR("classify w="), w);
         howl_test_dump_num(arena, SLOP_STR(" cap "), cap);
         printf("%s\n", "");
-        __auto_type _mv_2540 = howl_kscsat_ksc_classify(arena, fx.axioms, fx.classes, cfg);
-        if (!_mv_2540.is_ok) {
-            __auto_type f = _mv_2540.data.err;
+        __auto_type _mv_2541 = howl_kscsat_ksc_classify(arena, fx.axioms, fx.classes, cfg);
+        if (!_mv_2541.is_ok) {
+            __auto_type f = _mv_2541.data.err;
             return howl_test_dump_fault(arena, f);
-        } else if (_mv_2540.is_ok) {
-            __auto_type r = _mv_2540.data.ok;
+        } else if (_mv_2541.is_ok) {
+            __auto_type r = _mv_2541.data.ok;
             return howl_test_dump_ksc_result(arena, r);
         }
         SLOP_UNREACHABLE();
@@ -16333,12 +16387,12 @@ int64_t howl_test_dump_ksc_caps(slop_arena* arena, howl_test_KscFixture fx, int6
 }
 
 int64_t howl_test_ksc_dump(slop_arena* arena, slop_string path) {
-    __auto_type _mv_2541 = howl_test_gate_fixture_in(arena, path, howl_types_Profile_profile_el_plus_plus);
-    if (!_mv_2541.has_value) {
+    __auto_type _mv_2542 = howl_test_gate_fixture_in(arena, path, howl_types_Profile_profile_el_plus_plus);
+    if (!_mv_2542.has_value) {
         printf("%s\n", "did not gate");
         return 1;
-    } else if (_mv_2541.has_value) {
-        __auto_type gr = _mv_2541.value;
+    } else if (_mv_2542.has_value) {
+        __auto_type gr = _mv_2542.value;
         {
             __auto_type fx = ((howl_test_KscFixture){.axioms = howl_kscnormal_normalize_ksc(arena, gr.accepted).axioms, .classes = howl_kscsat_input_classes(arena, gr.signature)});
             __auto_type idx = howl_kscpremise_build_ksc_index(arena, fx.axioms);
@@ -18524,9 +18578,9 @@ int64_t howl_test_run_suite(void) {
             printf("%s\n", "");
             printf("%s\n", "========================================");
             printf("%s", "Passed: ");
-            (void)(({ slop_string _ps_2542 = (int_to_string(arena, passed)); printf("%.*s\n", (int)_ps_2542.len, _ps_2542.data); }));
+            (void)(({ slop_string _ps_2543 = (int_to_string(arena, passed)); printf("%.*s\n", (int)_ps_2543.len, _ps_2543.data); }));
             printf("%s", "Failed: ");
-            (void)(({ slop_string _ps_2543 = (int_to_string(arena, failed)); printf("%.*s\n", (int)_ps_2543.len, _ps_2543.data); }));
+            (void)(({ slop_string _ps_2544 = (int_to_string(arena, failed)); printf("%.*s\n", (int)_ps_2544.len, _ps_2544.data); }));
             printf("%s\n", "========================================");
             if (failed == 0) {
                 {

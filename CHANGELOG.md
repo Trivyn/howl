@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.8.3 — 2026-12-07
+
+Hosts can now set `sriq`'s clause budget, so a caller can ask for a thorough `sriq` run on an
+ontology where the default 500,000 clauses stops it. The default is unchanged, and so is every
+report: the report grammar and every golden are byte-identical. The slop-std-sys 0.5 /
+slop-rdf-sys 0.6 ranges are unchanged.
+
+### Added
+
+- **`howl_Options.clause_budget`** (C) and **`Config::sriq_clause_budget`** (Rust): `sriq`'s
+  clause budget per run (SPEC §5.5), default 500,000, read from `howl_default_options()`. It binds
+  an explicit `sriq` run and `auto`'s `sriq` run alike; when `auto`'s run passes it with nothing
+  definitive, `auto` steps down to `el` or `el++` as before. Its range is `1..2147483647`
+  (2^31 − 1): the budget also caps one rule instance's choices, and the bound keeps that count's
+  product from overflowing. A value outside it is refused by name as `fault-invalid-options` /
+  `Fault::InvalidConfig` (`clause_budget must be 1..2147483647`), never clamped. The CLI keeps the
+  default.
+
+### Changed
+
+- **`Config` gains a field.** Code that builds it with `..Config::default()` compiles unchanged; a
+  struct literal naming every field must now name `sriq_clause_budget` too.
+- **C ABI: `howl_Options` grows by one trailing `int64_t`.** The existing fields keep their
+  offsets, but the struct's size changes, so C callers must rebuild against the new `howl.h`, and
+  should start from `howl_default_options()` rather than a zeroed struct (a zero budget is
+  refused).
+
 ## 0.8.2 — 2026-11-10
 
 Generated on slop 0.5.3 with slop-rdf 0.6.2, and the crate needs `slop-rdf-sys` 0.6.2. The

@@ -104,6 +104,7 @@ struct howl_Options {
     howl_types_Profile profile;
     uint8_t auto_select;
     int64_t cancel;
+    int64_t clause_budget;
 };
 typedef struct howl_Options howl_Options;
 

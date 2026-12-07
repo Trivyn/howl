@@ -53,6 +53,8 @@ pub struct Options {
     pub auto_select: u8,
     /// The address of a `uint32_t` cancel flag, or 0.
     pub cancel: i64,
+    /// sriq's clause budget, >= 1.
+    pub clause_budget: i64,
 }
 
 /// `howl_RepairOptions`. The engine checks budgets before searching.
@@ -295,9 +297,11 @@ mod layout_guard {
         fn howl_layout_offset_howl_Options_profile() -> usize;
         fn howl_layout_offset_howl_Options_auto_select() -> usize;
         fn howl_layout_offset_howl_Options_cancel() -> usize;
+        fn howl_layout_offset_howl_Options_clause_budget() -> usize;
         fn howl_layout_width_howl_Options_workers() -> usize;
         fn howl_layout_width_howl_Options_profile() -> usize;
         fn howl_layout_width_howl_Options_auto_select() -> usize;
+        fn howl_layout_width_howl_Options_clause_budget() -> usize;
         fn howl_layout_sizeof_howl_TermIn() -> usize;
         fn howl_layout_offset_howl_TermIn_blank() -> usize;
         fn howl_layout_offset_howl_TermIn_value() -> usize;
@@ -340,7 +344,7 @@ mod layout_guard {
 
     #[test]
     fn structs_match_c_abi() {
-        let checks: [(&str, usize, usize); 31] = [
+        let checks: [(&str, usize, usize); 33] = [
                 ("slop_string", size_of::<SlopString>(), c(howl_layout_sizeof_slop_string)),
                 ("slop_string.data", offset_of!(SlopString, data), c(howl_layout_offset_slop_string_data)),
                 ("howl_Input", size_of::<Input>(), c(howl_layout_sizeof_howl_Input)),
@@ -355,11 +359,13 @@ mod layout_guard {
                 ("howl_Options.profile", offset_of!(Options, profile), c(howl_layout_offset_howl_Options_profile)),
                 ("howl_Options.auto_select", offset_of!(Options, auto_select), c(howl_layout_offset_howl_Options_auto_select)),
                 ("howl_Options.cancel", offset_of!(Options, cancel), c(howl_layout_offset_howl_Options_cancel)),
+                ("howl_Options.clause_budget", offset_of!(Options, clause_budget), c(howl_layout_offset_howl_Options_clause_budget)),
                 ("width howl_Options.workers", width_of!(Options, workers), c(howl_layout_width_howl_Options_workers)),
                 ("width howl_Options.profile", width_of!(Options, profile), c(howl_layout_width_howl_Options_profile)),
                 // One byte before 8-aligned `cancel`: padding would hide a
                 // widened mirror from every offset above.
                 ("width howl_Options.auto_select", width_of!(Options, auto_select), c(howl_layout_width_howl_Options_auto_select)),
+                ("width howl_Options.clause_budget", width_of!(Options, clause_budget), c(howl_layout_width_howl_Options_clause_budget)),
                 ("howl_TermIn", size_of::<TermIn>(), c(howl_layout_sizeof_howl_TermIn)),
                 ("howl_TermIn.blank", offset_of!(TermIn, blank), c(howl_layout_offset_howl_TermIn_blank)),
                 ("howl_TermIn.value", offset_of!(TermIn, value), c(howl_layout_offset_howl_TermIn_value)),

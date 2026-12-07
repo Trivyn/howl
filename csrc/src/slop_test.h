@@ -1924,6 +1924,7 @@ uint8_t howl_test_ran_as(howl_test_RunAs r, howl_types_Profile want);
 uint8_t howl_test_refused_as(howl_test_RunAs r, howl_types_Profile want);
 uint8_t howl_test_test_profile_selection(slop_arena* arena);
 uint8_t howl_test_test_auto_step_down(slop_arena* arena);
+int64_t howl_test_api_sriq_end(slop_arena* arena, slop_string path, int64_t budget);
 uint8_t howl_test_test_choices_budget(slop_arena* arena);
 uint8_t howl_test_choices_stopped(slop_arena* arena, slop_string path);
 uint8_t howl_test_step_says(slop_arena* arena, slop_string label, uint8_t ok);
