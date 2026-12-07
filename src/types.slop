@@ -731,7 +731,8 @@
     (strict-profile  Bool)
     (cancel-ptr      I64)
     (verbose         Bool)
-    ;; sriq's clause budget (§5.5): not a host option; a test lowers it.
+    ;; sriq's clause budget (§5.5). Hosts set it through Options (howl.slop);
+    ;; the default is SRIQ_CLAUSE_BUDGET.
     (clause-budget   (Int 1 ..))))
 
   ;; The clause budget (owner, 2026-10-13): a sriq run whose store passes it

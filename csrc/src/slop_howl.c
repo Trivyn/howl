@@ -929,7 +929,7 @@ slop_option_slop_rdf_rdf_Term howl_make_term(slop_arena* arena, howl_TermIn t) {
         return (slop_option_slop_rdf_rdf_Term){.has_value = 1, .value = rdf_make_iri(arena, t.value)};
     } else if (_mv_1791 == slop_rdf_rdf_TermKind_blank) {
         if ((t.blank >= 0) && (t.blank <= 1099511627775)) {
-            return (slop_option_slop_rdf_rdf_Term){.has_value = 1, .value = rdf_make_blank(arena, ((int64_t)(SLOP_RANGE(int64_t, t.blank, 1, 0, 0, 0, "(Int 0 ..) at howl.slop:1156:60"))))};
+            return (slop_option_slop_rdf_rdf_Term){.has_value = 1, .value = rdf_make_blank(arena, ((int64_t)(SLOP_RANGE(int64_t, t.blank, 1, 0, 0, 0, "(Int 0 ..) at howl.slop:1160:60"))))};
         } else {
             return (slop_option_slop_rdf_rdf_Term){.has_value = false};
         }
@@ -1065,7 +1065,7 @@ void howl_ask(howl_Input in, howl_probe_QueryKind kind, slop_string sub, slop_st
 howl_Options howl_default_options(void) {
     {
         __auto_type c = howl_types_default_config();
-        return ((howl_Options){.workers = ((int64_t)(c.worker_count)), .max_iterations = ((int64_t)(c.max_iterations)), .profile = ({ __auto_type _mv = c.selection; howl_types_Profile _mr = {0}; int _mm = 0; switch (_mv.tag) { case howl_types_ProfileSelection_explicit: { __auto_type p = _mv.data.explicit; _mr = p; _mm = 1; break; } case howl_types_ProfileSelection_slop_auto: { _mr = howl_types_Profile_profile_el; _mm = 1; break; }  } if (!_mm) { SLOP_UNREACHABLE(); } _mr; }), .auto_select = ({ __auto_type _mv = c.selection; uint8_t _mr = {0}; int _mm = 0; switch (_mv.tag) { case howl_types_ProfileSelection_explicit: { _mr = 0; _mm = 1; break; } case howl_types_ProfileSelection_slop_auto: { _mr = 1; _mm = 1; break; }  } if (!_mm) { SLOP_UNREACHABLE(); } _mr; }), .cancel = c.cancel_ptr});
+        return ((howl_Options){.workers = ((int64_t)(c.worker_count)), .max_iterations = ((int64_t)(c.max_iterations)), .profile = ({ __auto_type _mv = c.selection; howl_types_Profile _mr = {0}; int _mm = 0; switch (_mv.tag) { case howl_types_ProfileSelection_explicit: { __auto_type p = _mv.data.explicit; _mr = p; _mm = 1; break; } case howl_types_ProfileSelection_slop_auto: { _mr = howl_types_Profile_profile_el; _mm = 1; break; }  } if (!_mm) { SLOP_UNREACHABLE(); } _mr; }), .auto_select = ({ __auto_type _mv = c.selection; uint8_t _mr = {0}; int _mm = 0; switch (_mv.tag) { case howl_types_ProfileSelection_explicit: { _mr = 0; _mm = 1; break; } case howl_types_ProfileSelection_slop_auto: { _mr = 1; _mm = 1; break; }  } if (!_mm) { SLOP_UNREACHABLE(); } _mr; }), .cancel = c.cancel_ptr, .clause_budget = ((int64_t)(c.clause_budget))});
     }
 }
 
@@ -1087,14 +1087,24 @@ slop_option_string howl_options_problem(howl_Options o) {
                     _retval = (slop_option_string){.has_value = 1, .value = SLOP_STR("max_iterations must be 0..10000")};
                     goto _slop_post;
                 } else {
-                    _retval = (slop_option_string){.has_value = false};
-                    goto _slop_post;
+                    if (o.clause_budget < 1) {
+                        _retval = (slop_option_string){.has_value = 1, .value = SLOP_STR("clause_budget must be 1..2147483647")};
+                        goto _slop_post;
+                    } else {
+                        if (o.clause_budget > 2147483647) {
+                            _retval = (slop_option_string){.has_value = 1, .value = SLOP_STR("clause_budget must be 1..2147483647")};
+                            goto _slop_post;
+                        } else {
+                            _retval = (slop_option_string){.has_value = false};
+                            goto _slop_post;
+                        }
+                    }
                 }
             }
         }
     }
     _slop_post: ;
-    SLOP_POST((({ __auto_type _mv = _retval; _mv.has_value ? ({ __auto_type _ = _mv.value; 1; }) : ((((o.workers >= 1)) && ((o.workers <= 64)) && ((o.max_iterations >= 0)) && ((o.max_iterations <= 10000)))); })), "(match $result ((none) (and (>= (. o workers) 1) (<= (. o workers) 64) (>= (. o max-iterations) 0) (<= (. o max-iterations) 10000))) ((some _) true))");
+    SLOP_POST((({ __auto_type _mv = _retval; _mv.has_value ? ({ __auto_type _ = _mv.value; 1; }) : ((((o.workers >= 1)) && ((o.workers <= 64)) && ((o.max_iterations >= 0)) && ((o.max_iterations <= 10000)) && ((o.clause_budget >= 1)) && ((o.clause_budget <= 2147483647)))); })), "(match $result ((none) (and (>= (. o workers) 1) (<= (. o workers) 64) (>= (. o max-iterations) 0) (<= (. o max-iterations) 10000) (>= (. o clause-budget) 1) (<= (. o clause-budget) 2147483647))) ((some _) true))");
     return _retval;
 }
 
@@ -1103,13 +1113,16 @@ howl_types_ReasonerConfig howl_options_config(howl_Options o) {
     SLOP_PRE(((o.workers <= 64)), "(<= (. o workers) 64)");
     SLOP_PRE(((o.max_iterations >= 0)), "(>= (. o max-iterations) 0)");
     SLOP_PRE(((o.max_iterations <= 10000)), "(<= (. o max-iterations) 10000)");
+    SLOP_PRE(((o.clause_budget >= 1)), "(>= (. o clause-budget) 1)");
+    SLOP_PRE(((o.clause_budget <= 2147483647)), "(<= (. o clause-budget) 2147483647)");
     {
         __auto_type c = howl_types_default_config();
-        c.worker_count = ((uint8_t)(SLOP_RANGE(uint8_t, o.workers, 1, 1, 1, 64, "(Int 1 .. 64) at howl.slop:1357:50")));
-        c.max_iterations = ((uint16_t)(SLOP_RANGE(uint16_t, o.max_iterations, 1, 1, 0, 10000, "(Int 0 .. 10000) at howl.slop:1358:55")));
+        c.worker_count = ((uint8_t)(SLOP_RANGE(uint8_t, o.workers, 1, 1, 1, 64, "(Int 1 .. 64) at howl.slop:1367:50")));
+        c.max_iterations = ((uint16_t)(SLOP_RANGE(uint16_t, o.max_iterations, 1, 1, 0, 10000, "(Int 0 .. 10000) at howl.slop:1368:55")));
         c.selection = ((o.auto_select) ? ((howl_types_ProfileSelection){ .tag = howl_types_ProfileSelection_slop_auto }) : ((howl_types_ProfileSelection){ .tag = howl_types_ProfileSelection_explicit, .data.explicit = o.profile }));
         c.strict_profile = 0;
         c.cancel_ptr = o.cancel;
+        c.clause_budget = ((int64_t)(SLOP_RANGE(int64_t, o.clause_budget, 1, 0, 1, 0, "(Int 1 ..) at howl.slop:1374:48")));
         return c;
     }
 }

@@ -350,6 +350,20 @@ static void refusals(const char* path) {
     CHECK(howl_run_fault(r) == howl_FaultKind_fault_invalid_options, "max_iterations 10001 accepted");
     howl_run_free(r);
 
+    o = howl_default_options();
+    o.clause_budget = 0;
+    r = howl_run_classify(in, o);
+    CHECK(howl_run_fault(r) == howl_FaultKind_fault_invalid_options, "clause_budget 0 accepted");
+    CHECK(msg_is(howl_run_fault_message(r), "clause_budget must be 1..2147483647"), "clause_budget 0 refused under another name");
+    howl_run_free(r);
+
+    o = howl_default_options();
+    o.clause_budget = 2147483648LL;
+    r = howl_run_classify(in, o);
+    CHECK(howl_run_fault(r) == howl_FaultKind_fault_invalid_options, "clause_budget 2^31 accepted");
+    CHECK(msg_is(howl_run_fault_message(r), "clause_budget must be 1..2147483647"), "clause_budget 2^31 refused under another name");
+    howl_run_free(r);
+
     /* horn-sriq was dropped (SPEC §5): its slot stays in the enum and is
      * refused for good, saying what replaces it. Every other rung is built. */
     o = howl_default_options();

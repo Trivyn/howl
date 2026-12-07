@@ -664,6 +664,48 @@ fn a_cancelled_run_returns_no_report() {
     );
 }
 
+/// sriq's clause budget is the caller's (SPEC §5.5): an explicit sriq run
+/// that passes it stops at resource-limit and is never stepped down, while
+/// `Auto` steps down from it; the default budget reaches the fixpoint.
+#[test]
+fn the_sriq_clause_budget_is_the_callers() {
+    let union = turtle(&fixture("out-of-profile/union.ttl"));
+    let sriq = Config { selection: ProfileSelection::Explicit(Profile::Sriq), ..Config::default() };
+    let auto = Config { selection: ProfileSelection::Auto, ..Config::default() };
+
+    let r = classify_with(&union, sriq);
+    assert_eq!((r.profile, r.termination, r.verdict), (Profile::Sriq, Termination::Fixpoint, Verdict::Coherent));
+    let r = classify_with(&union, Config { sriq_clause_budget: 1, ..sriq });
+    assert_eq!(r.profile, Profile::Sriq);
+    assert!(matches!(r.termination, Termination::ResourceLimit(_)), "{:?}", r.termination);
+    assert_eq!(r.verdict, Verdict::Inconclusive);
+    // Auto steps down from the same budget (el and el++ tie; el answers).
+    assert_eq!(classify_with(&union, auto).profile, Profile::Sriq);
+    assert_eq!(classify_with(&union, Config { sriq_clause_budget: 1, ..auto }).profile, Profile::El);
+
+    // A sriq-only incoherent fixture: the default budget finds the unsat at the fixpoint.
+    let early = turtle(&fixture("sriq/step-down-early-unsat.ttl"));
+    let r = classify_with(&early, sriq);
+    assert_eq!((r.termination, r.verdict), (Termination::Fixpoint, Verdict::Incoherent));
+    let r = classify_with(&early, Config { sriq_clause_budget: 1, ..sriq });
+    assert!(matches!(r.termination, Termination::ResourceLimit(_)), "{:?}", r.termination);
+}
+
+/// The budget also caps one rule instance's choices, so it is bounded
+/// (SPEC §5.5); out of range is refused by name, never clamped.
+#[test]
+fn an_out_of_range_clause_budget_is_refused() {
+    for budget in [0, 2_147_483_648, u64::MAX] {
+        let config = Config { sriq_clause_budget: budget, ..Config::default() };
+        match Reasoner::with_config(config).classify(&Input::new()) {
+            Err(f @ Fault::InvalidConfig(_)) => {
+                assert_eq!(f.to_string(), "invalid config: clause_budget must be 1..2147483647", "{budget}")
+            }
+            other => panic!("{budget}: expected InvalidConfig, got {other:?}"),
+        }
+    }
+}
+
 #[test]
 fn a_round_cap_is_inconclusive() {
     let config = Config { max_iterations: 0, ..Config::default() };
